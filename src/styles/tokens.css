@@ -48,6 +48,12 @@
   --heat-2: rgba(139,109,255,0.45);
   --heat-3: rgba(139,109,255,0.72);
   --heat-4: #8b6dff;
+
+  /* Motion tiers (Fluid Functionalism): the bigger the thing that moves, the slower. */
+  --motion-fast: 80ms;
+  --motion-moderate: 160ms;
+  --motion-slow: 240ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-theme="light"] {

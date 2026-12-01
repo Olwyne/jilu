@@ -89,7 +89,7 @@ function RecoCard({ r, works, onAddWork }) {
       {...pressable(handleClick)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      style={{ flexShrink: 0, width: 110, cursor: adding ? 'wait' : 'pointer', opacity: adding ? 0.6 : 1, transition: 'opacity .15s' }}
+      style={{ flexShrink: 0, width: 110, cursor: adding ? 'wait' : 'pointer', opacity: adding ? 0.6 : 1, transition: 'opacity var(--motion-moderate)' }}
     >
       <div style={{ position: 'relative', width: 110, height: 160, borderRadius: 12, overflow: 'hidden' }}>
         <PosterBox id={r.id} title={r.title} poster={r.poster} width={110} height={160} radius={12} fontSize={32} />

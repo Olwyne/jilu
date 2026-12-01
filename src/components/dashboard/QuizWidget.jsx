@@ -89,7 +89,7 @@ export default function QuizWidget({ user, handle, following }) {
   }
 
   const correct = selected === question.a
-  const btnBase = { padding: '10px 14px', borderRadius: 12, border: '1px solid var(--color-border-btn)', fontSize: 14, fontWeight: 500, cursor: 'pointer', textAlign: 'left', transition: 'all .15s' }
+  const btnBase = { padding: '10px 14px', borderRadius: 12, border: '1px solid var(--color-border-btn)', fontSize: 14, fontWeight: 500, cursor: 'pointer', textAlign: 'left', transition: 'background-color var(--motion-moderate), border-color var(--motion-moderate), color var(--motion-moderate)' }
 
   function optionStyle(idx) {
     if (phase !== 'done') return { ...btnBase, background: 'var(--color-chip-bg)', color: 'inherit' }

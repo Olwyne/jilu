@@ -1,4 +1,4 @@
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border: 1px solid transparent; font-family: inherit; font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: background-color .15s, border-color .15s, opacity .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; border: 1px solid transparent; font-family: inherit; font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; transition: background-color var(--motion-moderate), border-color var(--motion-moderate), opacity var(--motion-moderate); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .btn[aria-busy="true"] { cursor: wait; }
 

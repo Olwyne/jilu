@@ -289,7 +289,10 @@ A 13px-radius trigger tinted by the selected status colour with a leading dot an
 The signature component: a 2:3 cover (14px radius) that fills its grid cell, a 4px violet-to-pink progress bar inset 9px along the bottom edge while a title is started but unfinished, a gold star at the top right for favourites, then the title (600, 14.5px) and a muted "category, year" caption (12.5px) with the rating at the far end. Posters are the one place where colour is allowed to be loud.
 
 ### Dialogs and toasts
-Dialogs use the shared `Modal` (labelled, focus-trapped, Escape closes, focus returns) on a 65% scrim. They rise in over 260ms; toasts slide up over 280ms. Both use `cubic-bezier(0.16, 1, 0.3, 1)` and fall back to a 120ms fade under reduced motion.
+Dialogs use the shared `Modal` (labelled, focus-trapped, Escape closes, focus returns) on a 65% scrim. They rise in and toasts slide up over `--motion-slow` (240ms) on `--ease-out` (`cubic-bezier(0.16, 1, 0.3, 1)`), and fall back to an 80ms fade under reduced motion. Closing stays instant on purpose.
+
+### Interaction reference: Fluid Functionalism
+New UI takes its interaction craft from [Fluid Functionalism](https://www.fluidfunctionalism.com) (skill `fluid-functionalism`, installed in `.agents/skills/`): three motion tiers by size (fast 80ms, moderate 160ms, slow 240ms; bigger moves slower), a crisp exit shorter than the entrance, text that gets heavier on selection without shifting its neighbours, icon swaps that crossfade in one cell, concentric nested radii, and icon-only buttons that carry an `aria-label` and a matching tooltip. Only the behaviours are borrowed: no Tailwind, shadcn, TypeScript, Inter or system theme. Colours, fonts, radii and components stay the ones in this file, built with CSS Modules. A gliding list hover is a new signature motion against MOTION 1, so it is decided per surface, not applied by default.
 
 ## Do's and Don'ts
 
@@ -299,7 +302,7 @@ Dialogs use the shared `Modal` (labelled, focus-trapped, Escape closes, focus re
 - **Do** keep text at 12px or larger and body copy under 70ch.
 - **Do** use Button, Chip, IconButton, Card, StarRating, Select and Modal before writing inline styles.
 - **Do** give every control an accessible name, a visible 2px focus ring, and a 44px touch target.
-- **Do** make motion state-bearing and short (120 to 300ms, ease-out), with an opacity-only reduced-motion path.
+- **Do** make motion state-bearing and short, using only the tokens `--motion-fast` (80ms), `--motion-moderate` (160ms, hover and colour changes) and `--motion-slow` (240ms, dialogs, toasts, bars), with an opacity-only reduced-motion path.
 
 ### Don't:
 - **Don't** put white text on `--color-accent` (Projector Violet) or on the dark-theme pink or green; it fails AA.

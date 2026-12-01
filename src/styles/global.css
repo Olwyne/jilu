@@ -31,13 +31,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, .tiptap:focus
 @keyframes jiluToast { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
 /* Authored arrivals: dialogs rise in, toasts slide up. Exit is instant, which keeps close feeling immediate. */
-.jilu-backdrop-in { animation: jiluFade .16s ease-out; }
-.jilu-panel-in { animation: jiluPop .26s cubic-bezier(0.16, 1, 0.3, 1); }
-.jilu-toast-in { animation: jiluToast .28s cubic-bezier(0.16, 1, 0.3, 1); }
+.jilu-backdrop-in { animation: jiluFade var(--motion-moderate) ease-out; }
+.jilu-panel-in { animation: jiluPop var(--motion-slow) var(--ease-out); }
+.jilu-toast-in { animation: jiluToast var(--motion-slow) var(--ease-out); }
 
 /* Reduced motion: keep the state change (fade, colour), drop the travel and the loops. */
 @media (prefers-reduced-motion: reduce) {
-  .jilu-panel-in, .jilu-toast-in { animation: jiluFade .12s linear; }
+  .jilu-panel-in, .jilu-toast-in { animation: jiluFade var(--motion-fast) linear; }
 }
 
 /* Touch: every pressable and button gets a hit area of at least 44x44 without changing layout.
