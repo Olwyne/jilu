@@ -28,7 +28,7 @@ export default function FollowButton({ targetUid, targetHandle, isFollowing, onF
         background: isFollowing ? 'transparent' : 'var(--color-accent)',
         color: isFollowing ? 'var(--color-muted)' : '#fff',
         fontWeight: 700, fontSize: 14, cursor: loading ? 'wait' : 'pointer',
-        opacity: loading ? 0.6 : 1, transition: 'all .15s',
+        opacity: loading ? 0.6 : 1, transition: 'background-color var(--motion-moderate), color var(--motion-moderate), opacity var(--motion-moderate)',
       }}
     >
       {loading ? '…' : isFollowing ? t('social.following') : t('social.follow')}

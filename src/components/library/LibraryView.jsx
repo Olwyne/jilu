@@ -117,7 +117,8 @@ export default function LibraryView({ works, watched, ratings, favorites, onSear
           <span className={styles.sortLabel}>{t('library.sort')}</span>
           {SORTS.map(([key, label]) => (
             <Chip key={key} size="xs" active={sort === key} onClick={() => handleSort(key)}>
-              {label}{sort === key ? (sortDir === 'desc' ? ' ↓' : ' ↑') : ''}
+              {/* Arrow slot always rendered, hidden when inactive: switching sort never shifts the chips. */}
+              <span>{label}<span style={sort === key ? undefined : { visibility: 'hidden' }}>{sort === key && sortDir === 'asc' ? ' ↑' : ' ↓'}</span></span>
             </Chip>
           ))}
         </div>

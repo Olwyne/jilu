@@ -114,8 +114,8 @@ function FeedbackSection({ profile }) {
 
 function Toggle({ on, onToggle, label, disabled }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onToggle} style={{ width: 44, height: 26, borderRadius: 26, flexShrink: 0, cursor: 'pointer', position: 'relative', border: 'none', padding: 0, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-control-edge)', background: on ? 'var(--color-accent)' : 'rgba(128,128,160,.25)', transition: 'background .18s' }}>
-      <div style={{ position: 'absolute', top: 3, left: 3, transform: on ? 'translateX(18px)' : 'none', width: 20, height: 20, borderRadius: '50%', background: '#fff', transition: 'transform .18s' }} />
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onToggle} style={{ width: 44, height: 26, borderRadius: 26, flexShrink: 0, cursor: 'pointer', position: 'relative', border: 'none', padding: 0, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--color-control-edge)', background: on ? 'var(--color-accent)' : 'rgba(128,128,160,.25)', transition: 'background var(--motion-moderate)' }}>
+      <div style={{ position: 'absolute', top: 3, left: 3, transform: on ? 'translateX(18px)' : 'none', width: 20, height: 20, borderRadius: '50%', background: '#fff', transition: 'transform var(--motion-moderate)' }} />
     </button>
   )
 }

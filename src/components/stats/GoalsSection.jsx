@@ -88,7 +88,7 @@ export default function GoalsSection({ works, settings, onSaveSettings }) {
               </div>
               {goal > 0 && (
                 <div style={{ height: 5, borderRadius: 5, background: 'var(--color-border)', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: 5, transition: 'width 0.3s ease' }} />
+                  <div style={{ height: '100%', width: `${pct}%`, background: color, borderRadius: 5, transition: 'width var(--motion-slow) ease' }} />
                 </div>
               )}
             </div>

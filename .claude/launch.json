@@ -4,6 +4,19 @@
     {
       "name": "jilu-dev",
       "url": "http://localhost:5173"
+    },
+    {
+      "name": "jilu-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "vite",
+        "--config",
+        "vite.preview.config.js",
+        "--port",
+        "5180"
+      ],
+      "port": 5180
     }
   ]
 }

@@ -71,7 +71,7 @@ export default function EpisodeModal({ work, sNum, eNum, ratings, actions, watch
         {/* Avis + feed — avec spoiler gate */}
         <div style={{ position: 'relative' }}>
           <div
-            style={{ padding: '16px 26px 26px', filter: spoilerVisible ? 'none' : 'blur(7px)', pointerEvents: spoilerVisible ? 'auto' : 'none', userSelect: spoilerVisible ? 'auto' : 'none', transition: 'filter .3s' }}
+            style={{ padding: '16px 26px 26px', filter: spoilerVisible ? 'none' : 'blur(7px)', pointerEvents: spoilerVisible ? 'auto' : 'none', userSelect: spoilerVisible ? 'auto' : 'none', transition: 'filter var(--motion-slow)' }}
           >
             <ReviewFeed
               workId={work.id}
