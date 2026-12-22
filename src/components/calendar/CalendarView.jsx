@@ -8,7 +8,7 @@ import Button from '../ui/Button'
 import Chip from '../ui/Chip'
 
 const TABS = ['rattraper', 'commencer', 'venir', 'abandonne']
-const CAT_KEYS = ['all', 'series', 'films', 'animes', 'mangas', 'livres', 'jeux']
+const CAT_KEYS = ['all', 'series', 'films', 'animes', 'mangas', 'livres', 'jeux', 'musique']
 
 function SimpleCard({ item, onOpenWork, onMarkDone, t, language }) {
   const { w } = item
@@ -149,7 +149,7 @@ export default function CalendarView({ works, watched, onOpenWork, onMarkWatched
     const cat = w.category
     if (category !== 'all' && cat !== category) return
 
-    if (w.seasons && (cat === 'series' || cat === 'animes' || cat === 'mangas' || !cat)) {
+    if (w.seasons && (cat === 'series' || cat === 'animes' || cat === 'mangas' || cat === 'musique' || !cat)) {
       // Series / animes: episode-based logic
       let first = null, remaining = 0
       w.seasons.forEach((s) => s.episodes.forEach((e) => {
