@@ -1,13 +1,12 @@
 // Sert les adresses relatives des modules src/catalog (/api/tmdb…) en appelant directement les fonctions api/, sans le contrôle du jeton (c'est le serveur qui appelle).
-// Les adresses absolues (AniList, Spotify, Open Library) passent telles quelles.
+// Les adresses absolues (AniList, Open Library) passent telles quelles.
 import { handler as tmdb } from '../tmdb.js'
 import { handler as mangadex } from '../mangadex.js'
 import { handler as books } from '../books.js'
 import { handler as igdb } from '../igdb.js'
-import { handler as spotifyToken } from '../spotify-token.js'
 import { handler as deezer } from '../deezer.js'
 
-const HANDLERS = { tmdb, mangadex, books, igdb, deezer, 'spotify-token': spotifyToken }
+const HANDLERS = { tmdb, mangadex, books, igdb, deezer }
 
 // 10 s par appel : une API qui ne répond pas ne doit pas occuper la fonction jusqu'à sa coupure (60 s)
 const withTimeout = (input, init) => globalThis.fetch(input, { signal: AbortSignal.timeout(10_000), ...init })

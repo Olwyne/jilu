@@ -26,7 +26,7 @@ vi.mock('../data/writeV2.js', async (orig) => ({ ...(await orig()), commitPlan: 
 vi.mock('../data/refreshClient.js', () => ({
   requestCatalogRefresh: mods.requestCatalogRefresh,
   requestCatalogCreation: mods.requestCatalogCreation,
-  REFRESHABLE_SOURCES: ['tmdb', 'anilist', 'anilist-manga', 'spotify'],
+  REFRESHABLE_SOURCES: ['tmdb', 'anilist', 'anilist-manga', 'deezer'],
   AUTO_REFRESH_MIN_AGE_MS: 24 * 3600 * 1000,
 }))
 
