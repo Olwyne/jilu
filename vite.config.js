@@ -56,6 +56,14 @@ export default defineConfig(({ mode }) => {
             },
           },
           {
+            urlPattern: /^https:\/\/cdn-images\.dzcdn\.net\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'deezer-images',
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+          {
             urlPattern: /^https:\/\/s4\.anilist\.co\/.*/i,
             handler: 'CacheFirst',
             options: {

@@ -10,7 +10,7 @@ Stack : React 19 + Vite · Firebase Auth + Firestore · Vercel
 
 - Docker (rien d'autre à installer : Node, pnpm, Java et les émulateurs Firebase sont dans l'image)
 - Pour la prod : un projet Firebase (Auth e-mail/mot de passe, Firestore) et un projet Vercel
-- Clés API facultatives en local : TMDB, IGDB (Twitch), Google Books, Spotify (recherche de catalogue)
+- Clés API facultatives en local : TMDB, IGDB (Twitch), Google Books (recherche de catalogue ; la musique, via Deezer, ne demande aucune clé)
 
 ---
 
@@ -51,13 +51,11 @@ Copier `.env.example` en `.env.local` et renseigner chaque valeur.
 | `TMDB_API_KEY` | serveur | Clé TMDB (séries & films) |
 | `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` | serveur | Application Twitch pour IGDB (jeux vidéo, durées de jeu) — [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) |
 | `GOOGLE_BOOKS_API_KEY` | serveur | Clé Google Books |
-| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | serveur | Spotify (**ne pas préfixer `VITE_`**) |
 | `FIREBASE_SERVICE_ACCOUNT` | serveur | Clé de compte de service (JSON ou base64) : permet à `api/refresh-work.js` de mettre à jour le catalogue partagé. Jamais dans le dépôt ni côté client |
 | `CRON_SECRET` | serveur | Chaîne aléatoire (ex. `openssl rand -hex 32`) : Vercel l'envoie au cron quotidien `api/cron-refresh.js` (4 h UTC) qui rafraîchit les séries, animés et mangas en cours ; sans elle, le cron refuse de tourner |
 
 > Les variables « serveur » sont lues par les fonctions Vercel de `api/` (servies telles quelles en dev par `vite.config.js`). Un préfixe `VITE_` les ferait entrer dans le bundle client.
 
-> `SPOTIFY_CLIENT_ID` et `SPOTIFY_CLIENT_SECRET` sont lus uniquement par `api/spotify-token.js` (fonction Vercel serverless) — ils ne doivent jamais apparaître dans le bundle client.
 
 ---
 
