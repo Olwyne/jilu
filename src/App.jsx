@@ -253,7 +253,7 @@ function Shell() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex' }}>
       <a href="#main-content" className="skip-link">{t('a11y.skipToContent')}</a>
-      <Toast toast={toast} onClose={() => setToast(null)} onHold={setToastHold} onUndo={() => { if (toast?.workId) workActions.toggleEpisode(toast.workId, toast.sNum, toast.eNum); setToast(null) }} onOpenRating={() => { if (toast?.workId) setEpisodeModal({ workId: toast.workId, sNum: toast.sNum, eNum: toast.eNum }); setToast(null) }} />
+      <Toast toast={toast} onClose={() => setToast(null)} onHold={setToastHold} onOpen={(id) => { setSearchOpen(false); setToast(null); openWork(id) }} onUndo={() => { if (toast?.workId) workActions.toggleEpisode(toast.workId, toast.sNum, toast.eNum); setToast(null) }} onOpenRating={() => { if (toast?.workId) setEpisodeModal({ workId: toast.workId, sNum: toast.sNum, eNum: toast.eNum }); setToast(null) }} />
       {!isMobile && <Sidebar profile={{ ...data.profile, email: user?.email }} toCatch={toCatch} />}
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', paddingBottom: isMobile ? 74 : 0 }}>
         <Header
@@ -296,7 +296,6 @@ function Shell() {
                 ratings={data.ratings}
                 feed={data.feed}
                 onOpenWork={openWork}
-                onWatchNext={(id, s, e) => workActions.markWatchedToast(data.works[id], s, e, setToast)}
                 user={user}
                 handle={data.profile?.handle}
                 onAddWork={workActions.addWork}
@@ -365,6 +364,7 @@ function Shell() {
           onAdd={(r) => workActions.addWork(r).then(
             // succès annoncé seulement une fois l'œuvre réellement ajoutée
             () => setToast({
+              workId: r.id,
               header: t('search.addedToast'),
               title: r.title,
               action: {

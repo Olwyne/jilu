@@ -45,4 +45,13 @@ describe('Toast', () => {
     render(<Toast toast={{ title: 'Added' }} onClose={() => {}} onOpenRating={() => {}} onUndo={() => {}} />)
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
   })
+
+  it('opens the work when the toast is clicked, but not from its other buttons', async () => {
+    const onOpen = vi.fn()
+    render(<Toast toast={{ title: 'Severance', workId: 'w1', sNum: 1, eNum: 3 }} onClose={() => {}} onOpenRating={() => {}} onUndo={() => {}} onOpen={onOpen} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(onOpen).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByText('Severance'))
+    expect(onOpen).toHaveBeenCalledWith('w1')
+  })
 })
