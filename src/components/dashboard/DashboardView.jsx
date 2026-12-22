@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
-import { relText } from '../../lib/domain'
-import { nextUpList } from '../../lib/nextUp'
+import { relText, seasonLabel } from '../../lib/domain'
 import QuizWidget from './QuizWidget'
 import RecoRow from './RecoRow'
 import { useFriendsFeed } from '../../hooks/useFriendsFeed'
@@ -30,7 +29,7 @@ function ActivityList({ items, works, onOpenWork, emptyKey }) {
           const workId = item._type === 'review' ? item.id : item.workId
           const w = works[workId]
           const subtitle = item._type === 'comment' && item.sNum
-            ? `S${item.sNum} · Ep. ${item.eNum}`
+            ? `${seasonLabel(w, w?.seasons?.find((s) => s.n === item.sNum) || { n: item.sNum })} · Ep. ${item.eNum}`
             : null
           return (
             <div
@@ -70,35 +69,7 @@ function ActivityList({ items, works, onOpenWork, emptyKey }) {
   )
 }
 
-function NextUp({ works, watched, onOpenWork, onWatchNext }) {
-  const { t } = useTranslation()
-  const items = nextUpList(works, watched, Date.now(), 3)
-  if (!items.length) return null
-  return (
-    <section aria-labelledby="next-up-title" style={{ marginBottom: 32 }}>
-      <h2 id="next-up-title" style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, margin: '0 0 14px' }}>{t('dashboard.nextUp')}</h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {items.map(({ w, s, e, remaining }) => (
-          <Card key={w.id} dense style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 12 }}>
-            <div {...pressable(() => onOpenWork(w.id), { role: 'link', label: w.title })} style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1, minWidth: 0, cursor: 'pointer' }}>
-              <PosterBox id={w.id} title={w.title} poster={w.poster} width={46} height={66} radius={10} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{w.title}</div>
-                <div style={{ fontSize: 13, color: 'var(--color-muted)', marginTop: 2 }}>
-                  S{s.n} · {t('term.' + w.category + '.ep')} {e.n}
-                  {remaining > 1 && <span style={{ color: 'var(--color-muted-2)' }}> · {t('dashboard.nextUpMore', { count: remaining - 1 })}</span>}
-                </div>
-              </div>
-            </div>
-            <Button size="sm" onClick={() => onWatchNext?.(w.id, s.n, e.n)} variant="primary" style={{ flexShrink: 0 }}>{t('calendar.markWatched')}</Button>
-          </Card>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-export default function DashboardView({ works, watched, reviews, feed, onOpenWork, onWatchNext, user, handle, onAddWork, following }) {
+export default function DashboardView({ works, watched, reviews, feed, onOpenWork, user, handle, onAddWork, following }) {
   const { t } = useTranslation()
   const [tab, setTab] = useState('me')
   const { friendsFeed, loading: friendsLoading } = useFriendsFeed(following)
@@ -122,7 +93,6 @@ export default function DashboardView({ works, watched, reviews, feed, onOpenWor
   const hasFriends = Object.keys(following || {}).length > 0
   return (
     <div>
-      <NextUp works={works} watched={watched} onOpenWork={onOpenWork} onWatchNext={onWatchNext} />
       <QuizWidget user={user} handle={handle} following={following} />
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>

@@ -95,9 +95,8 @@ export default function LibraryView({ works, watched, ratings, favorites, onSear
     <div>
       <div className={styles.chipsRow}>
         {CATS.map(([key, label]) => {
-          const disabled = key === 'musique'
           return (
-            <Chip key={key} active={!disabled && category === key} disabled={disabled} title={disabled ? t('settings.comingSoon') : undefined} count={key === 'all' ? Object.keys(works).length : Object.values(works).filter((w) => w.category === key).length} onClick={() => { if (!disabled) setCategory(key) }}>
+            <Chip key={key} active={category === key} count={key === 'all' ? Object.keys(works).length : Object.values(works).filter((w) => w.category === key).length} onClick={() => setCategory(key)}>
               {label}
             </Chip>
           )

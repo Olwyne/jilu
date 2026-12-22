@@ -22,7 +22,7 @@ const app = initializeApp(firebaseConfig)
 export const auth = getAuth(app)
 export const db = getFirestore(app)
 
-// Les proxys /api/… (TMDB, IGDB, Google Books, MangaDex, Spotify) exigent un compte connecté : voir api/_proxy.js
+// Les proxys /api/… (TMDB, IGDB, Google Books, MangaDex, Deezer) exigent un compte connecté : voir api/_proxy.js
 setHttp(async (input, init = {}) => {
   const token = typeof input === 'string' && input.startsWith('/api/') && await auth.currentUser?.getIdToken()
   return fetch(input, token ? { ...init, headers: { ...init.headers, 'X-Firebase-Token': token } } : init)

@@ -2,7 +2,7 @@ import { tmdbSearch, tmdbTrending } from './tmdb'
 import { anilistSearch, anilistTrending, anilistSearchManga, anilistTrendingManga } from './anilist'
 import { googleBooksSearch, googleBooksTrending } from './googleBooks'
 import { igdbSearch, igdbTrending } from './igdb'
-import { spotifySearch } from './spotify'
+import { deezerSearch } from './deezer'
 
 const SOURCE_CATS = [
   { fn: tmdbSearch, cats: ['series', 'films', 'animes'] },
@@ -10,7 +10,7 @@ const SOURCE_CATS = [
   { fn: anilistSearchManga, cats: ['mangas'] },
   { fn: googleBooksSearch, cats: ['livres'] },
   { fn: igdbSearch, cats: ['jeux'] },
-  { fn: spotifySearch, cats: ['musique'] }
+  { fn: deezerSearch, cats: ['musique'] }
 ]
 
 const TRENDING_FN = {

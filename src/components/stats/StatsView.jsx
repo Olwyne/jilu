@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
-import { STATUS, formatWatchTime } from '../../lib/domain'
+import { STATUS, formatWatchTime, seasonLabel } from '../../lib/domain'
 import AchievementsGrid from '../ui/AchievementsGrid'
 import GoalsSection from './GoalsSection'
 import { pressable } from '../../lib/a11y'
 import Card from '../ui/Card'
 
-const RUNTIME = { animes: 24, series: 45 }
+const RUNTIME = { musique: 4, animes: 24, series: 45 }
 const CAT_COLORS = { series: 'var(--color-blue)', films: 'var(--color-pink)', animes: 'var(--color-accent)', mangas: 'var(--color-orange)', livres: 'var(--color-green)', jeux: 'var(--color-gold)', musique: 'var(--color-muted)' }
 const HEAT = ['var(--color-border)', 'var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)']
 const HEATMAP_WEEKS = 52
@@ -210,7 +210,7 @@ export default function StatsView({ works, watched, ratings, onOpenWork, isMobil
                     <PosterBox id={workId} title={w.title} poster={w.poster} width={32} height={46} radius={6} fontSize={14} />
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>{w.title}</div>
-                      <div style={{ fontSize: 12, color: 'var(--color-accent)' }}>S{sNum} · Ep. {eNum}</div>
+                      <div style={{ fontSize: 12, color: 'var(--color-accent)' }}>{seasonLabel(w, w.seasons?.find((s) => s.n === sNum) || { n: sNum })} · Ep. {eNum}</div>
                     </div>
                   </button>
                 )

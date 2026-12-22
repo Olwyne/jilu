@@ -4,7 +4,7 @@ import { initAdminApp } from './_lib/adminApp.js'
 
 // Réponses mises en cache par le CDN Vercel : les mêmes requêtes de plusieurs utilisateurs
 // n'atteignent l'API amont qu'une fois, ce qui protège les quotas.
-const CACHE = 'public, s-maxage=3600, stale-while-revalidate=86400'
+export const CACHE = 'public, s-maxage=3600, stale-while-revalidate=86400'
 
 async function verifyFirebaseToken(token) {
   initAdminApp()

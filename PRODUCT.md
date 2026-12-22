@@ -18,7 +18,7 @@ Six media types in one app, free, no ads and no subscription, with a direct impo
 ## Operating Context
 - TV Time is shutting down: confirmed by the product owner on 2026-10-22 (no shutdown date recorded). The landing page's lead hook ("TV Time ferme ses portes") rests on this; do not add a date or further claims about it without confirmation.
 - Daily, short, repeated actions: mark watched, rate, comment, check the release calendar.
-- Data comes from external catalogues (TMDB, AniList, IGDB, Google Books, Spotify), refreshed server side into a shared catalogue.
+- Data comes from external catalogues (TMDB, AniList, IGDB, Google Books, Deezer), refreshed server side into a shared catalogue.
 - Accounts are Firebase email/password; profiles can be public at `/u/<handle>`.
 - Deployed on Vercel; installable as a PWA on desktop, iOS and Android.
 
@@ -28,7 +28,7 @@ Six media types in one app, free, no ads and no subscription, with a direct impo
 - TV Time ZIP import.
 - Bilingual FR/EN (i18next), light and dark themes.
 - Stack: React 19, Vite, Firebase Auth + Firestore, Vercel functions in `api/`.
-- Music search is announced but not yet available ("coming soon").
+- Music: an artist is tracked like a series, each album, EP or single is a season, each track an episode.
 - Undecided: none recorded.
 
 ## Brand Commitments

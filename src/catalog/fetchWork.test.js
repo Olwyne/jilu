@@ -2,14 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('./tmdb.js', () => ({ tmdbGetWork: vi.fn() }))
 vi.mock('./anilist.js', () => ({ anilistGetWork: vi.fn(), anilistFindId: vi.fn(), anilistGetDetail: vi.fn() }))
-vi.mock('./spotify.js', () => ({ spotifyGetWork: vi.fn() }))
+vi.mock('./deezer.js', () => ({ deezerGetWork: vi.fn() }))
 vi.mock('./googleBooks.js', () => ({ googleBooksGetWork: vi.fn(), openLibraryGetWork: vi.fn() }))
 vi.mock('./igdb.js', () => ({ igdbGetWork: vi.fn() }))
 
 import { fetchWork, canFetchWork } from './fetchWork.js'
 import { tmdbGetWork } from './tmdb.js'
 import { anilistGetWork, anilistFindId, anilistGetDetail } from './anilist.js'
-import { spotifyGetWork } from './spotify.js'
+import { deezerGetWork } from './deezer.js'
 import { googleBooksGetWork, openLibraryGetWork } from './googleBooks.js'
 import { igdbGetWork } from './igdb.js'
 
@@ -18,18 +18,18 @@ beforeEach(() => vi.clearAllMocks())
 
 describe('fetchWork : la fiche vient de la source, d’après le seul identifiant', () => {
   it('reconnaît chaque type d’identifiant et appelle la bonne source', async () => {
-    for (const fn of [tmdbGetWork, anilistGetWork, spotifyGetWork, googleBooksGetWork, openLibraryGetWork, igdbGetWork]) fn.mockResolvedValue({ title: 'T' })
+    for (const fn of [tmdbGetWork, anilistGetWork, deezerGetWork, googleBooksGetWork, openLibraryGetWork, igdbGetWork]) fn.mockResolvedValue({ title: 'T' })
     await fetchWork('tmdb-tv-1396'); expect(tmdbGetWork).toHaveBeenLastCalledWith('tv', '1396')
     await fetchWork('tmdb-movie-42'); expect(tmdbGetWork).toHaveBeenLastCalledWith('movie', '42')
     await fetchWork('anilist-manga-30013'); expect(anilistGetWork).toHaveBeenLastCalledWith('manga', '30013')
     await fetchWork('anilist-16498'); expect(anilistGetWork).toHaveBeenLastCalledWith('anime', '16498')
-    await fetchWork('spotify-4tZwfgrHOc3mvqYlEYSvVi'); expect(spotifyGetWork).toHaveBeenLastCalledWith('4tZwfgrHOc3mvqYlEYSvVi')
+    await fetchWork('deezer-27'); expect(deezerGetWork).toHaveBeenLastCalledWith('27')
     await fetchWork('googlebooks-oNY0DwAAQBAJ'); expect(googleBooksGetWork).toHaveBeenLastCalledWith('oNY0DwAAQBAJ')
     await fetchWork('openlibrary-OL45804W'); expect(openLibraryGetWork).toHaveBeenLastCalledWith('OL45804W')
     await fetchWork('igdb-1942'); expect(igdbGetWork).toHaveBeenLastCalledWith('1942')
   })
   it('refuse les identifiants inconnus ou mal formés (rien n’est demandé aux sources)', async () => {
-    for (const id of ['rawg-3328', 'local-u-x', 'tmdb-tv-1/../x', 'tmdb-person-1', 'spotify-x', '', 'anilist-abc']) {
+    for (const id of ['rawg-3328', 'local-u-x', 'tmdb-tv-1/../x', 'tmdb-person-1', 'deezer-x', '', 'anilist-abc']) {
       expect(canFetchWork(id)).toBe(false)
       expect(await fetchWork(id)).toBeNull()
     }

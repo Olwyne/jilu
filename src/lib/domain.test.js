@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hash, initials, fmtDate, relText, term, CAT, STATUS, DAY, formatWatchTime } from './domain'
+import { hash, initials, fmtDate, relText, term, seasonLabel, CAT, STATUS, DAY, formatWatchTime } from './domain'
 
 describe('domain helpers', () => {
   it('hash is deterministic and non-negative', () => {
@@ -56,5 +56,12 @@ describe('domain helpers', () => {
     expect(formatWatchTime(48, t)).toBe('48 minute')
     expect(formatWatchTime(125, t)).toBe('2 hour 5 minute')
     expect(formatWatchTime(1440 + 60, t)).toBe('1 day 1 hour')
+  })
+})
+
+describe('seasonLabel', () => {
+  it('names the album for music, numbers the season otherwise', () => {
+    expect(seasonLabel({ category: 'musique' }, { n: 302127, name: 'Discovery' })).toBe('Discovery')
+    expect(seasonLabel({ category: 'series' }, { n: 3, name: 'Saison 3' })).toBe('S3')
   })
 })

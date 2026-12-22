@@ -12,21 +12,3 @@ export function nextAiredUnwatched(work, watched, now = Date.now()) {
   }
   return first ? { ...first, remaining } : null
 }
-
-const lastWatchedAt = (id, watched) => {
-  const prefix = `${id}-`
-  let last = 0
-  for (const k of Object.keys(watched)) if (k.startsWith(prefix) && watched[k] > last) last = watched[k]
-  return last
-}
-
-// Titles in progress that have something to watch now, most recently watched first.
-export function nextUpList(works, watched, now = Date.now(), limit = 3) {
-  return Object.values(works)
-    .filter((w) => w.status === 'en_cours' && w.seasons?.length)
-    .map((w) => ({ w, next: nextAiredUnwatched(w, watched, now), last: lastWatchedAt(w.id, watched) }))
-    .filter((x) => x.next)
-    .sort((a, b) => b.last - a.last)
-    .slice(0, limit)
-    .map(({ w, next }) => ({ w, s: next.s, e: next.e, remaining: next.remaining }))
-}

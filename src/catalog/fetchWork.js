@@ -1,7 +1,7 @@
 // Fiche complète d'une œuvre depuis sa seule source, d'après son identifiant : c'est ce que le serveur écrit dans le catalogue partagé, jamais du contenu venu d'un navigateur.
 import { tmdbGetWork } from './tmdb.js'
 import { anilistFindId, anilistGetDetail, anilistGetWork } from './anilist.js'
-import { spotifyGetWork } from './spotify.js'
+import { deezerGetWork } from './deezer.js'
 import { googleBooksGetWork, openLibraryGetWork } from './googleBooks.js'
 import { igdbGetWork } from './igdb.js'
 
@@ -10,7 +10,7 @@ const SOURCES = [
   [/^tmdb-(tv|movie)-(\d+)$/, (m) => tmdbGetWork(m[1], m[2])],
   [/^anilist-manga-(\d+)$/, (m) => anilistGetWork('manga', m[1])],
   [/^anilist-(\d+)$/, (m) => anilistGetWork('anime', m[1])],
-  [/^spotify-([A-Za-z0-9]{10,40})$/, (m) => spotifyGetWork(m[1])],
+  [/^deezer-(\d+)$/, (m) => deezerGetWork(m[1])],
   [/^googlebooks-([\w-]{4,40})$/, (m) => googleBooksGetWork(m[1])],
   [/^openlibrary-(OL\d+W)$/, (m) => openLibraryGetWork(m[1])],
   [/^igdb-(\d+)$/, (m) => igdbGetWork(m[1])],

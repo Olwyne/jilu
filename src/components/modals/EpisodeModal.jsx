@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n/index.js'
-import { localizedTitle } from '../../lib/domain'
+import { localizedTitle, seasonLabel } from '../../lib/domain'
 import { tmdbFetchEpisode } from '../../catalog/tmdb'
 import ReviewFeed from '../detail/ReviewFeed'
 import Modal from '../ui/Modal'
@@ -23,7 +23,7 @@ export default function EpisodeModal({ work, sNum, eNum, ratings, actions, watch
   const myRating = ratings[`e:${key}`] || 0
   const isWatched = !!(watched && watched[key])
   const epWord = t('term.' + work.category + '.ep')
-  const label = `S${sNum} · ${epWord} ${eNum}${ep.title && !/^Épisode /.test(ep.title) ? ' · ' + ep.title : ''}`
+  const label = `${seasonLabel(work, season)} · ${epWord} ${eNum}${ep.title && !/^Épisode /.test(ep.title) ? ' · ' + ep.title : ''}`
 
   const [overview, setOverview] = useState(null)
   const [revealed, setRevealed] = useState(false)

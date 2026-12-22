@@ -2,13 +2,13 @@ import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
-import { initials, relText, formatWatchTime } from '../../lib/domain'
+import { initials, relText, formatWatchTime, seasonLabel } from '../../lib/domain'
 import AchievementsGrid from '../ui/AchievementsGrid'
 import { pressable } from '../../lib/a11y'
 import IconButton from '../ui/IconButton'
 import Card from '../ui/Card'
 
-const RUNTIME = { animes: 24, series: 45, films: 120 }
+const RUNTIME = { musique: 4, animes: 24, series: 45, films: 120 }
 
 export default function ProfileView({ data, onOpenWork, onToggleLike, onDelete, readOnly, isMobile }) {
   const { t, i18n } = useTranslation()
@@ -18,14 +18,19 @@ export default function ProfileView({ data, onOpenWork, onToggleLike, onDelete, 
   // Visiteur d'un profil public : rien à ouvrir, donc pas de faux lien
   const open = (workId) => (readOnly || !workId ? undefined : pressable(() => onOpenWork(workId), { role: 'link' }))
 
+  // Musique : le numéro de saison est un identifiant Deezer (et une chaîne quand il vient d'une clé), on affiche le nom de l'album
+  const seasonName = (w, cat, sNum) => (cat === 'musique'
+    ? seasonLabel(w, w.seasons?.find((s) => s.n === Number(sNum)))
+    : `${t('term.' + cat + '.season')} ${sNum}`)
+
   function getContext(f, works) {
     const w = works[f.workId]
     if (!w) return t('profile.onWork')
     if (f.sNum != null && f.eNum) {
       const cat = w.category
-      return `${t('term.' + cat + '.season')} ${f.sNum} · ${t('term.' + cat + '.ep')} ${f.eNum}`
+      return `${seasonName(w, cat, f.sNum)} · ${t('term.' + cat + '.ep')} ${f.eNum}`
     }
-    if (f.sNum != null) return `${t('term.' + (w.category) + '.season')} ${f.sNum}`
+    if (f.sNum != null) return seasonName(w, w.category, f.sNum)
     return t('profile.onWork')
   }
 
@@ -156,7 +161,7 @@ export default function ProfileView({ data, onOpenWork, onToggleLike, onDelete, 
               {recentWatched.map(({ workId, sNum, eNum, ts }) => {
                 const w = works[workId]
                 const cat = w?.category || 'default'
-                const label = `${t('term.' + cat + '.season')} ${sNum} · ${t('term.' + cat + '.ep')} ${eNum}`
+                const label = `${seasonName(w, cat, sNum)} · ${t('term.' + cat + '.ep')} ${eNum}`
                 return (
                   <div key={`${workId}-${sNum}-${eNum}`} {...open(w && workId)} style={{ display: 'flex', gap: 14, alignItems: 'center', padding: '12px 16px', borderRadius: 16, background: 'var(--color-surface)', border: '1px solid var(--color-border)', cursor: w ? 'pointer' : 'default' }}>
                     <PosterBox id={workId} title={w?.title || workId} poster={w?.poster} width={40} height={58} radius={8} />

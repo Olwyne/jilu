@@ -1,4 +1,4 @@
-// Rafraîchit une fiche du catalogue partagé (api/_lib/refreshCatalog.js). Variables Vercel : FIREBASE_SERVICE_ACCOUNT (JSON, brut ou base64), TMDB_API_KEY, SPOTIFY_*.
+// Rafraîchit une fiche du catalogue partagé (api/_lib/refreshCatalog.js). Variables Vercel : FIREBASE_SERVICE_ACCOUNT (JSON, brut ou base64), TMDB_API_KEY.
 import { getAuth } from 'firebase-admin/auth'
 import { createHandler } from './_lib/refreshHandler.js'
 import { createAdminStore } from './_lib/adminStore.js'

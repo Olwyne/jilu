@@ -1,6 +1,7 @@
 import i18n from '../i18n/index.js'
 import { DELETE } from '../data/writeV2.js'
 import { assignRatings } from '../data/libraryDocs.js'
+import { seasonLabel } from '../lib/domain'
 
 // Avis recopiés dans le document utilisateur pour le fil d'amis : les plus récents seulement (le fil en affiche 50).
 // La source reste la fiche de bibliothèque ; recopier tous les avis réécrivait un tableau sans limite à chaque note.
@@ -171,7 +172,7 @@ export function useWorkActions(data, { mutate, writeLibrary }, services = {}) {
     } catch (e) {
       console.error('markWatchedToast:', e)
     }
-    const label = (sNum != null && eNum != null) ? `S${sNum} · E${eNum}` : null
+    const label = (sNum != null && eNum != null) ? `${seasonLabel(work, work.seasons?.find((s) => s.n === sNum) || { n: sNum })} · E${eNum}` : null
     setToast({ workId: work.id, title: work.title, label, sNum, eNum })
   }
 

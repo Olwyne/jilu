@@ -65,4 +65,13 @@ describe('CalendarView', () => {
     expect(screen.getByText('Films')).toBeInTheDocument()
     expect(screen.getByText('Books')).toBeInTheDocument()
   })
+
+  it('lists an unheard track under the music filter, with the album name', async () => {
+    const user = userEvent.setup()
+    const works = { w1: { id: 'w1', title: 'Daft Punk', category: 'musique', status: 'en_cours', seasons: [{ n: 302127, name: 'Discovery', episodes: [{ n: 1, title: 'One More Time', air: now - DAY }] }] } }
+    render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
+    await user.click(screen.getByText('Music'))
+    expect(screen.getByText('Daft Punk')).toBeInTheDocument()
+    expect(screen.getByText(/Discovery · Track 1/)).toBeInTheDocument()
+  })
 })

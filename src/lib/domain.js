@@ -86,3 +86,6 @@ export function formatWatchTime(totalMins, t) {
   if (m || !parts.length) parts.push(t('duration.minute', { count: m }))
   return parts.join(' ')
 }
+
+// Musique : le numéro de saison est l'identifiant Deezer de l'album, on affiche son nom
+export const seasonLabel = (work, season) => (work?.category === 'musique' ? season.name || '' : `S${season.n}`)

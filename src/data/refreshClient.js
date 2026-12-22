@@ -1,7 +1,7 @@
 // Appelle api/refresh-work : le serveur ne rappelle les API (TMDB, AniList, MangaDex…) que si la fiche est périmée, donc un seul appel même si plusieurs utilisateurs cliquent.
 import { auth } from '../firebase'
 
-export const REFRESHABLE_SOURCES = ['tmdb', 'anilist', 'anilist-manga', 'spotify', 'googlebooks', 'openlibrary', 'igdb']
+export const REFRESHABLE_SOURCES = ['tmdb', 'anilist', 'anilist-manga', 'deezer', 'googlebooks', 'openlibrary', 'igdb']
 const MANUAL_REFRESH_MIN_AGE_MS = 6 * 60 * 60 * 1000
 export const AUTO_REFRESH_MIN_AGE_MS = 24 * 60 * 60 * 1000
 

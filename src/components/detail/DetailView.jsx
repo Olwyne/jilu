@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import PosterBox from '../ui/PosterBox'
 import StatusSelect from '../ui/StatusSelect'
-import { STATUS, tint, epTotals, localizedTitle, localizedPoster } from '../../lib/domain'
+import { STATUS, tint, epTotals, localizedTitle, localizedPoster, seasonLabel } from '../../lib/domain'
 import SeasonList from './SeasonList'
 import GamePanel from './GamePanel'
 import ReviewFeed from './ReviewFeed'
@@ -97,7 +97,7 @@ export default function DetailView({ work, watched, ratings, games, actions, onO
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 20 }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-muted)' }}>{t('detail.nextEpisode')}</div>
-                <div style={{ fontWeight: 700, fontSize: 16 }}>S{next.s.n} · {t('term.' + work.category + '.ep')} {next.e.n}</div>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>{seasonLabel(work, next.s)} · {t('term.' + work.category + '.ep')} {next.e.n}</div>
               </div>
               <Button variant="primary" onClick={() => actions.toggleEpisode(work.id, next.s.n, next.e.n)}>{t('calendar.markWatched')}</Button>
             </div>
