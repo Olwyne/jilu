@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
-import { relText } from '../../lib/domain'
+import { relText, seasonLabel } from '../../lib/domain'
 import QuizWidget from './QuizWidget'
 import RecoRow from './RecoRow'
 import { useFriendsFeed } from '../../hooks/useFriendsFeed'
@@ -29,7 +29,7 @@ function ActivityList({ items, works, onOpenWork, emptyKey }) {
           const workId = item._type === 'review' ? item.id : item.workId
           const w = works[workId]
           const subtitle = item._type === 'comment' && item.sNum
-            ? `S${item.sNum} · Ep. ${item.eNum}`
+            ? `${seasonLabel(w, w?.seasons?.find((s) => s.n === item.sNum) || { n: item.sNum })} · Ep. ${item.eNum}`
             : null
           return (
             <div

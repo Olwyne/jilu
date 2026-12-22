@@ -5,7 +5,6 @@ import PosterBox from '../ui/PosterBox'
 import Modal from '../ui/Modal'
 import { pressable } from '../../lib/a11y'
 import Chip from '../ui/Chip'
-import Badge from '../ui/Badge'
 
 export default function SearchModal({ works, onAdd, onClose, onNavigate }) {
   const { t } = useTranslation()
@@ -62,15 +61,11 @@ export default function SearchModal({ works, onAdd, onClose, onNavigate }) {
           <div {...pressable(onClose)} style={{ color: 'var(--color-muted-2)', cursor: 'pointer', fontSize: 14, padding: '4px 8px' }}>{t('search.escape')}</div>
         </div>
         <div style={{ display: 'flex', gap: 6, padding: '12px 14px 0', overflowX: 'auto', scrollbarWidth: 'none' }}>
-          {CATS.map((c) => {
-            const disabled = c.k === 'musique'
-            return (
-              <Chip key={c.k} active={!disabled && cat === c.k} disabled={disabled} onClick={() => { if (!disabled) { setCat(c.k); setResults([]) } }}>
-                {c.label}
-                {disabled && <Badge floating tone="neutral">{t('search.comingSoon')}</Badge>}
-              </Chip>
-            )
-          })}
+          {CATS.map((c) => (
+            <Chip key={c.k} active={cat === c.k} onClick={() => { setCat(c.k); setResults([]) }}>
+              {c.label}
+            </Chip>
+          ))}
         </div>
         <div style={{ maxHeight: '48vh', overflowY: 'auto', padding: 8 }}>
           {loading && <div style={{ padding: '16px 32px', textAlign: 'center', color: 'var(--color-muted-3)', fontSize: 13 }}>{t('search.searching')}</div>}

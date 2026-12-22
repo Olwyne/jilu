@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
-import { relText, DAY } from '../../lib/domain'
+import { relText, DAY, seasonLabel } from '../../lib/domain'
 import { posterGradient } from '../../lib/posterBox'
 import { pressable } from '../../lib/a11y'
 import Button from '../ui/Button'
@@ -74,7 +74,7 @@ function EpisodeCard({ item, showMarkWatched, onOpenWork, onMarkWatched, t }) {
           <div {...pressable((ev) => { ev.stopPropagation(); onOpenWork(w.id) }, { role: 'link' })} style={{ fontWeight: 700, fontSize: 15 }}>{w.title}</div>
           <div style={{ marginTop: 5, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: '#fff', background: 'rgba(0,0,0,0.72)', padding: '3px 8px', borderRadius: 6, display: 'inline-block' }}>
-              S{s.n} · {t('term.series.ep')} {e.n}
+              {seasonLabel(w, s)} · {t('term.series.ep')} {e.n}
             </span>
             {remaining > 1 && (
               <span style={{ fontSize: 12, fontWeight: 600, color: '#fff', background: 'rgba(0,0,0,0.72)', padding: '2px 7px', borderRadius: 5, display: 'inline-block' }}>
@@ -102,7 +102,7 @@ function UpcomingEpisodeRow({ item, onOpenWork, language, t, now }) {
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 15 }}>{w.title}</div>
-        <div style={{ fontSize: 13, color: 'var(--color-muted)' }}>S{s.n} · {t('term.series.ep')} {e.n}</div>
+        <div style={{ fontSize: 13, color: 'var(--color-muted)' }}>{seasonLabel(w, s)} · {t('term.series.ep')} {e.n}</div>
       </div>
       <div style={{ flexShrink: 0, padding: '5px 11px', borderRadius: 20, fontSize: 12.5, fontWeight: 600, background: e.air < now + 7 * DAY ? 'var(--color-accent)' : 'var(--color-chip-bg)', color: e.air < now + 7 * DAY ? '#fff' : 'var(--color-muted)' }}>{relText(e.air, now, language)}</div>
     </div>

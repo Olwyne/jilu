@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n/index.js'
 import { pressable } from '../../lib/a11y'
+import { seasonLabel } from '../../lib/domain'
 import Card from '../ui/Card'
 
 function fmtFull(ts) {
@@ -12,8 +13,8 @@ function fmtFull(ts) {
 function epLabel(work, season, ep, t) {
   const cat = work.category
   const epWord = t('term.' + cat + '.ep')
-  const seasonCat = ['series', 'animes'].includes(cat)
-  const base = seasonCat ? `S${season.n} · ${epWord} ${ep.n}` : `${epWord} ${ep.n}`
+  const seasonCat = ['series', 'animes', 'musique'].includes(cat)
+  const base = seasonCat ? `${seasonLabel(work, season)} · ${epWord} ${ep.n}` : `${epWord} ${ep.n}`
   return ep.title && !/^Épisode /.test(ep.title) ? `${base} · ${ep.title}` : base
 }
 

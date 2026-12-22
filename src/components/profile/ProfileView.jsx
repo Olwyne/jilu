@@ -8,7 +8,7 @@ import { pressable } from '../../lib/a11y'
 import IconButton from '../ui/IconButton'
 import Card from '../ui/Card'
 
-const RUNTIME = { animes: 24, series: 45, films: 120 }
+const RUNTIME = { musique: 4, animes: 24, series: 45, films: 120 }
 
 export default function ProfileView({ data, onOpenWork, onToggleLike, onDelete, readOnly, isMobile }) {
   const { t, i18n } = useTranslation()
