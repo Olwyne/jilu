@@ -7,7 +7,19 @@ const GROUP = 5
 const PAUSE_MS = 500
 const KINDS = ['album', 'ep', 'single']
 
-const get = (path, params) => http(`/api/deezer?${new URLSearchParams({ path, ...params })}`)
+// Un refus passager (quota) ne doit pas faire échouer toute une discographie
+const RETRY_MS = [500, 1500]
+
+async function get(path, params) {
+  const url = `/api/deezer?${new URLSearchParams({ path, ...params })}`
+  let res = await http(url)
+  for (const ms of RETRY_MS) {
+    if (res.status !== 502) break
+    await new Promise((r) => setTimeout(r, ms))
+    res = await http(url)
+  }
+  return res
+}
 
 async function getData(path, params) {
   const res = await get(path, params)
@@ -42,7 +54,7 @@ export async function deezerGetWork(artistId) {
 
   const releases = (await getData(`/artist/${artistId}/albums`, { limit: LIMIT }))
     .filter((a) => KINDS.includes(a.record_type))
-    .map((a) => ({ ...a, release: Date.parse(a.release_date) || null }))
+    .map((a) => ({ ...a, release: Number.isNaN(Date.parse(a.release_date)) ? null : Date.parse(a.release_date) }))
     .sort((a, b) => (a.release ?? Infinity) - (b.release ?? Infinity))
 
   const seasons = []
@@ -55,8 +67,9 @@ export async function deezerGetWork(artistId) {
       release: album.release,
       // Rang dans la liste : track_position repart à 1 à chaque disque
       episodes: (await getData(`/album/${album.id}/tracks`, { limit: LIMIT }))
-        .map((t, j) => ({ n: j + 1, title: t.title, air: album.release ?? Infinity })),
+        .map((t, j) => ({ n: j + 1, title: t.title, air: album.release === null ? Infinity : Math.max(1, album.release) })),
     }))))
   }
-  return { ...toWork(artist), seasons }
+  // ended: false : un artiste peut toujours publier, la fiche reste rafraîchie
+  return { ...toWork(artist), seasons, ended: false }
 }

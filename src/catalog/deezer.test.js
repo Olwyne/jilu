@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { deezerSearch, deezerGetWork } from './deezer.js'
 import { setHttp } from './http.js'
 
@@ -70,5 +70,28 @@ describe('deezer', () => {
   it('accepts an artist without any release', async () => {
     mock({ albums: [] })
     expect((await deezerGetWork('27')).seasons).toEqual([])
+  })
+
+  it('keeps pre-1970 releases checkable', async () => {
+    mock({ albums: [{ id: 7, title: 'Old', record_type: 'album', release_date: '1968-01-01' }] })
+    const s = (await deezerGetWork('27')).seasons[0]
+    expect(s.release).toBeLessThan(0)
+    expect(s.episodes[0].air).toBeGreaterThan(0)
+  })
+
+  it('stays ongoing so new releases are refreshed', async () => {
+    mock()
+    expect((await deezerGetWork('27')).ended).toBe(false)
+  })
+
+  it('retries when Deezer refuses once', async () => {
+    mock({ albums: [] })
+    const impl = vi.fn()
+      .mockResolvedValueOnce(json({ error: 'upstream error' }, 502))
+      .mockResolvedValue(json({ data: [ARTIST] }))
+    setHttp(impl)
+    expect(await deezerSearch('daft')).toHaveLength(1)
+    // Les relances du test précédent peuvent encore arriver : on ne compte que la recherche
+    expect(impl.mock.calls.filter(([url]) => url.includes('search'))).toHaveLength(2)
   })
 })

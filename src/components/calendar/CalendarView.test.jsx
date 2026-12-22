@@ -72,6 +72,6 @@ describe('CalendarView', () => {
     render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
     await user.click(screen.getByText('Music'))
     expect(screen.getByText('Daft Punk')).toBeInTheDocument()
-    expect(screen.getByText(/Discovery ·/)).toBeInTheDocument()
+    expect(screen.getByText(/Discovery · Track 1/)).toBeInTheDocument()
   })
 })
