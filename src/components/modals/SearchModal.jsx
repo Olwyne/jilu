@@ -20,6 +20,14 @@ export default function SearchModal({ works, onAdd, onClose, onNavigate }) {
   ]
   const [query, setQuery] = useState('')
   const [cat, setCat] = useState('series')
+  // L'ajout peut prendre plusieurs secondes (le serveur charge toute la fiche)
+  const [adding, setAdding] = useState([])
+
+  async function add(r) {
+    if (adding.includes(r.id)) return
+    setAdding((ids) => [...ids, r.id])
+    try { await onAdd(r) } finally { setAdding((ids) => ids.filter((id) => id !== r.id)) }
+  }
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
   const trendingCache = useRef({})
@@ -92,10 +100,11 @@ export default function SearchModal({ works, onAdd, onClose, onNavigate }) {
                   </div>
                 </div>
                 <div
-                  {...pressable(() => !added && onAdd(r))}
+                  {...pressable(() => !added && add(r))}
+                  aria-busy={adding.includes(r.id)}
                   style={{ flexShrink: 0, padding: '8px 14px', borderRadius: 10, fontSize: 13, fontWeight: 600, cursor: added ? 'default' : 'pointer', color: added ? 'var(--color-green)' : '#fff', background: added ? 'rgba(74,222,128,.14)' : 'var(--color-accent)' }}
                 >
-                  {added ? t('search.added') : t('search.add')}
+                  {added ? t('search.added') : adding.includes(r.id) ? t('search.adding') : t('search.add')}
                 </div>
               </div>
             )

@@ -78,7 +78,7 @@ export default function LibraryView({ works, watched, ratings, favorites, onSear
   }
 
   const list = Object.values(works)
-    .filter((w) => (category === 'all' || w.category === category) && (status === 'all' || w.status === status))
+    .filter((w) => (category === 'all' || w.category === category) && (status === 'all' || category === 'musique' || (w.category !== 'musique' && w.status === status)))
     .sort((a, b) => {
       let cmp
       if (sort === 'titre') cmp = a.title.localeCompare(b.title)
@@ -103,15 +103,17 @@ export default function LibraryView({ works, watched, ratings, favorites, onSear
         })}
       </div>
       <div className={styles.mobileFilters}>
-        <Select label={t('status.label')} value={status} onChange={setStatus} options={STATUSES.map(([value, label]) => ({ value, label }))} />
+        {category !== 'musique' && <Select label={t('status.label')} value={status} onChange={setStatus} options={STATUSES.map(([value, label]) => ({ value, label }))} />}
         <Select label={t('library.sort')} value={sort} onChange={handleSort} options={SORTS.map(([value, label]) => ({ value, label: label + (sort === value ? (sortDir === 'desc' ? ' ↓' : ' ↑') : '') }))} />
       </div>
       <div className={styles.filtersRow}>
-        <div className={styles.smallChips}>
-          {STATUSES.map(([key, label]) => (
-            <Chip key={key} size="xs" active={status === key} onClick={() => setStatus(key)}>{label}</Chip>
-          ))}
-        </div>
+        {category !== 'musique' && (
+          <div className={styles.smallChips}>
+            {STATUSES.map(([key, label]) => (
+              <Chip key={key} size="xs" active={status === key} onClick={() => setStatus(key)}>{label}</Chip>
+            ))}
+          </div>
+        )}
         <div className={styles.sortChips}>
           <span className={styles.sortLabel}>{t('library.sort')}</span>
           {SORTS.map(([key, label]) => (

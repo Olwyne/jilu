@@ -40,4 +40,10 @@ describe('DetailView', () => {
     expect(screen.queryByText('Remove from library')).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
   })
+
+  it('has no status for music', () => {
+    const artist = { ...work, id: 'deezer-1', category: 'musique', status: 'en_cours' }
+    wrap(<DetailView work={artist} watched={{}} ratings={{}} games={{}} feed={[]} actions={{}} />)
+    expect(screen.queryByText('Watching')).not.toBeInTheDocument()
+  })
 })

@@ -293,6 +293,7 @@
   "search.placeholder": "Ajouter une série, un film, un animé…",
   "search.escape": "Échap",
   "search.add": "+ Ajouter",
+  "search.adding": "Ajout…",
   "search.added": "Ajouté ✓",
   "search.addedToast": "Ajouté à ta bibliothèque",
   "search.addFailed": "Ajout impossible, réessaie plus tard",

@@ -21,4 +21,17 @@ describe('SearchModal', () => {
     await userEvent.click(screen.getByText('+ Add'))
     expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ id: 'tmdb-tv-1' }))
   })
+
+  it('says it is adding and ignores a second click until done', async () => {
+    vi.spyOn(searchModule, 'searchCatalog').mockResolvedValue([{ id: 'deezer-1', title: 'BTS', category: 'musique' }])
+    let done
+    const onAdd = vi.fn(() => new Promise((r) => { done = r }))
+    render(<SearchModal works={{}} onAdd={onAdd} onClose={() => {}} />)
+    await userEvent.type(screen.getByPlaceholderText('Add a series, movie, anime…'), 'bts')
+    await userEvent.click(await screen.findByText('+ Add'))
+    await userEvent.click(screen.getByText('Adding…'))
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    done()
+    expect(await screen.findByText('+ Add')).toBeInTheDocument()
+  })
 })

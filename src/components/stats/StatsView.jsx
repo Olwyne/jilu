@@ -34,10 +34,12 @@ export default function StatsView({ works, watched, ratings, onOpenWork, isMobil
   const dayWorks = {}
   const [selectedDay, setSelectedDay] = useState(null)
   const totalWorks = Object.values(works).length
+  // La musique n'a pas de statut
+  const statusTotal = Object.values(works).filter((w) => w.category !== 'musique').length
 
   Object.values(works).forEach((w) => {
     catCount[w.category] = (catCount[w.category] || 0) + 1
-    statusCount[w.status] = (statusCount[w.status] || 0) + 1
+    if (w.category !== 'musique') statusCount[w.status] = (statusCount[w.status] || 0) + 1
     String(w.genre || '').split(/[/,]/).forEach((g) => { g = g.trim(); if (g) genreCount[g] = (genreCount[g] || 0) + 1 })
     const r = ratings[`w:${w.id}`] || 0
     if (r > 0) {
@@ -75,7 +77,7 @@ export default function StatsView({ works, watched, ratings, onOpenWork, isMobil
 
   // Arrondir 48 minutes à « 1 h » (ou 20 minutes à « 0 h ») fausse le chiffre : exact sous 10 h, arrondi au-delà
   const watchTime = minutes < 600 ? formatWatchTime(minutes, t) : Math.round(minutes / 60) + ' h'
-  const completionRate = totalWorks ? Math.round((statusCount.termine / totalWorks) * 100) : 0
+  const completionRate = statusTotal ? Math.round(((statusCount.termine || 0) / statusTotal) * 100) : 0
   const catMax = Math.max(1, ...Object.values(catCount))
   const topGenres = Object.entries(genreCount).sort((a, b) => b[1] - a[1]).slice(0, 6)
   const gMax = Math.max(1, ...topGenres.map((g) => g[1]))
@@ -255,7 +257,7 @@ export default function StatsView({ works, watched, ratings, onOpenWork, isMobil
                   <span>{t('status.' + k)}</span>
                   <span style={{ color: 'var(--color-muted)', marginLeft: 'auto' }}>{statusCount[k] || 0}</span>
                 </div>
-                <div style={{ height: 8, borderRadius: 8, width: `${Math.round((statusCount[k] || 0) / Math.max(1, totalWorks) * 100)}%`, background: STATUS[k].color, minWidth: 6 }} />
+                <div style={{ height: 8, borderRadius: 8, width: `${Math.round((statusCount[k] || 0) / Math.max(1, statusTotal) * 100)}%`, background: STATUS[k].color, minWidth: 6 }} />
               </div>
             ))}
           </div>

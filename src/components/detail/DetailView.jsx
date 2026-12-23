@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import PosterBox from '../ui/PosterBox'
 import StatusSelect from '../ui/StatusSelect'
+import ListenLinks from './ListenLinks'
 import { STATUS, tint, epTotals, localizedTitle, localizedPoster, seasonLabel } from '../../lib/domain'
 import SeasonList from './SeasonList'
 import GamePanel from './GamePanel'
@@ -73,7 +74,7 @@ export default function DetailView({ work, watched, ratings, games, actions, onO
         <PosterBox id={work.id} title={localizedTitle(work, i18n.language)} poster={localizedPoster(work, i18n.language)} width={150} height={220} radius={18} fontSize={52} />
         <div style={{ flex: 1, minWidth: 260 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-            <span style={{ padding: '5px 11px', borderRadius: 8, fontSize: 12.5, fontWeight: 600, color: STATUS[work.status].color, background: tint(STATUS[work.status].color, 13) }}>{t('status.' + work.status)}</span>
+            {work.category !== 'musique' && <span style={{ padding: '5px 11px', borderRadius: 8, fontSize: 12.5, fontWeight: 600, color: STATUS[work.status].color, background: tint(STATUS[work.status].color, 13) }}>{t('status.' + work.status)}</span>}
             <span style={{ fontSize: 13, color: 'var(--color-muted-2)' }}>
               {t('cat.' + work.category)} · {work.genre} · {work.year}
               {work.ended === true && <span style={{ marginLeft: 6, color: 'var(--color-green)', fontWeight: 600 }}>{t('detail.ended')}</span>}
@@ -93,6 +94,7 @@ export default function DetailView({ work, watched, ratings, games, actions, onO
               </div>
             </div>
           )}
+          {work.category === 'musique' && <div style={{ marginBottom: 20 }}><ListenLinks work={work} /></div>}
           {next && actions.toggleEpisode && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 20 }}>
               <div style={{ minWidth: 0 }}>
@@ -107,7 +109,7 @@ export default function DetailView({ work, watched, ratings, games, actions, onO
               <span style={{ fontSize: 13, color: 'var(--color-muted)' }}>{t('detail.myRating')}</span>
               <StarRating value={rating} onChange={(n) => actions.setRating('w', work.id, n)} label={t('detail.myRating')} />
             </div>
-            <StatusSelect value={work.status} onChange={(s) => actions.setStatus(work.id, s)} disabled={isUnreleased} />
+            {work.category !== 'musique' && <StatusSelect value={work.status} onChange={(s) => actions.setStatus(work.id, s)} disabled={isUnreleased} />}
             {actions.toggleFavorite && (
               <div {...pressable(() => actions.toggleFavorite(work.id))} style={{ padding: '11px 16px', borderRadius: 13, background: isFav ? tint('var(--color-gold)', 14) : 'var(--color-chip-bg)', border: `1px solid ${isFav ? tint('var(--color-gold)', 40) : 'var(--color-border-btn)'}`, color: isFav ? 'var(--color-gold)' : 'var(--color-muted)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>{isFav ? t('detail.favorite') : t('detail.notFavorite')}</div>
             )}

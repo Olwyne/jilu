@@ -4,6 +4,7 @@ import i18n from '../../i18n/index.js'
 import { pressable } from '../../lib/a11y'
 import { seasonLabel } from '../../lib/domain'
 import Card from '../ui/Card'
+import ListenLinks from './ListenLinks'
 
 function fmtFull(ts) {
   return new Date(ts).toLocaleDateString(i18n.language, { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -54,6 +55,7 @@ export default function SeasonList({ work, watched, onToggleEpisode, onMarkSeaso
             </div>
             {isOpen && (
               <div>
+                {work.category === 'musique' && <div style={{ padding: '0 20px 12px' }}><ListenLinks work={work} album={s} /></div>}
                 {s.episodes.map((e) => {
                   const key = `${work.id}-${s.n}-${e.n}`
                   const isWatched = !!watched[key]

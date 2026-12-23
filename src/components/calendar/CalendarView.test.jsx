@@ -68,10 +68,34 @@ describe('CalendarView', () => {
 
   it('lists an unheard track under the music filter, with the album name', async () => {
     const user = userEvent.setup()
-    const works = { w1: { id: 'w1', title: 'Daft Punk', category: 'musique', status: 'en_cours', seasons: [{ n: 302127, name: 'Discovery', episodes: [{ n: 1, title: 'One More Time', air: now - DAY }] }] } }
+    const works = { w1: { id: 'w1', title: 'Daft Punk', category: 'musique', status: 'en_cours', added: now - 2 * DAY, seasons: [{ n: 302127, name: 'Discovery', episodes: [{ n: 1, title: 'One More Time', air: now - DAY }] }] } }
     render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
     await user.click(screen.getByText('Music'))
     expect(screen.getByText('Daft Punk')).toBeInTheDocument()
     expect(screen.getByText(/Discovery · Track 1/)).toBeInTheDocument()
+  })
+
+  it('lists only music released after the artist was added, whatever the status', async () => {
+    const user = userEvent.setup()
+    const works = { w1: { id: 'w1', title: 'BTS', category: 'musique', status: 'a_voir', added: now - 2 * DAY, seasons: [
+      { n: 10, name: 'Old', episodes: [{ n: 1, title: 'a', air: now - 90 * DAY }] },
+      { n: 11, name: 'Fresh', episodes: [{ n: 1, title: 'b', air: now - DAY }] },
+    ] } }
+    render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
+    await user.click(screen.getByText('Music'))
+    expect(screen.getByText(/Fresh · Track 1/)).toBeInTheDocument()
+    expect(screen.queryByText(/Old · /)).not.toBeInTheDocument()
+  })
+
+  it('keeps an album released just before the artist was added, and announces the next one', async () => {
+    const user = userEvent.setup()
+    const works = { w1: { id: 'w1', title: 'BTS', category: 'musique', status: 'a_voir', added: now, seasons: [
+      { n: 11, name: 'Just out', episodes: [{ n: 1, title: 'b', air: now - 10 * DAY }] },
+      { n: 12, name: 'Announced', episodes: [{ n: 1, title: 'c', air: now + 10 * DAY }] },
+    ] } }
+    render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
+    expect(screen.getByText(/Just out · Track 1/)).toBeInTheDocument()
+    await user.click(screen.getByText(/Upcoming/))
+    expect(screen.getByText(/Announced · Track 1/)).toBeInTheDocument()
   })
 })

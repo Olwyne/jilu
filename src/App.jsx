@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { toCatchCount } from './lib/domain'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { usePageTitle } from './hooks/usePageTitle'
@@ -127,9 +128,7 @@ function Shell() {
   const openWork = (id) => navigate('/work/' + id)
 
   const now = Date.now()
-  const toCatch = Object.values(data.works)
-    .filter(w => w.status === 'en_cours' && w.seasons)
-    .reduce((n, w) => n + w.seasons.reduce((m, s) => m + s.episodes.filter(e => e.air > 0 && e.air <= now && !data.watched[`${w.id}-${s.n}-${e.n}`]).length, 0), 0)
+  const toCatch = toCatchCount(data.works, data.watched, now)
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 860)

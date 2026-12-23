@@ -45,6 +45,15 @@ export async function deezerSearch(query) {
   return (await getData('/search/artist', { q: query })).map(toWork)
 }
 
+async function getTracks(album) {
+  const air = album.release === null ? Infinity : Math.max(1, album.release)
+  // Rang dans la liste : track_position repart à 1 à chaque disque
+  const tracks = (await getData(`/album/${album.id}/tracks`, { limit: LIMIT })).map((t, j) => ({ n: j + 1, title: t.title, air }))
+  // Album annoncé sans titres : un titre provisoire pour qu'il figure au calendrier « à venir »
+  if (!tracks.length && album.release > Date.now()) return [{ n: 1, title: album.title, air }]
+  return tracks
+}
+
 // L'artiste est la série, chaque sortie une saison, chaque titre un épisode
 export async function deezerGetWork(artistId) {
   const res = await get(`/artist/${artistId}`)
@@ -65,9 +74,7 @@ export async function deezerGetWork(artistId) {
       n: album.id,
       name: album.title,
       release: album.release,
-      // Rang dans la liste : track_position repart à 1 à chaque disque
-      episodes: (await getData(`/album/${album.id}/tracks`, { limit: LIMIT }))
-        .map((t, j) => ({ n: j + 1, title: t.title, air: album.release === null ? Infinity : Math.max(1, album.release) })),
+      episodes: await getTracks(album),
     }))))
   }
   // ended: false : un artiste peut toujours publier, la fiche reste rafraîchie

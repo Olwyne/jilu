@@ -94,4 +94,11 @@ describe('deezer', () => {
     // Les relances du test précédent peuvent encore arriver : on ne compte que la recherche
     expect(impl.mock.calls.filter(([url]) => url.includes('search'))).toHaveLength(2)
   })
+
+  it('keeps an announced album that has no track yet', async () => {
+    mock({ albums: [{ id: 99, title: 'Soon', record_type: 'album', release_date: '2999-01-01' }] })
+    TRACKS[99] = []
+    const [s] = (await deezerGetWork('27')).seasons
+    expect(s.episodes).toEqual([{ n: 1, title: 'Soon', air: Date.parse('2999-01-01') }])
+  })
 })

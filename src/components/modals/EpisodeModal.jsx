@@ -8,6 +8,7 @@ import Modal from '../ui/Modal'
 import Button from '../ui/Button'
 import IconButton from '../ui/IconButton'
 import StarRating from '../ui/StarRating'
+import ListenLinks from '../detail/ListenLinks'
 
 function fmtDate(ts) {
   if (!ts || ts === Infinity) return null
@@ -54,6 +55,12 @@ export default function EpisodeModal({ work, sNum, eNum, ratings, actions, watch
           </div>
           <IconButton size="sm" label={t('common.close')} onClick={onClose} style={{ fontSize: 18 }}>✕</IconButton>
         </div>
+
+        {work.category === 'musique' && (
+          <div style={{ padding: '14px 26px', borderBottom: '1px solid var(--color-border)' }}>
+            <ListenLinks work={work} track={ep.title} />
+          </div>
+        )}
 
         {/* Overview */}
         {overview && (
