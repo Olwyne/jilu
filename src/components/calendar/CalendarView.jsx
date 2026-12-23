@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
-import { relText, DAY, seasonLabel } from '../../lib/domain'
+import { relText, DAY, seasonLabel, isFollowed } from '../../lib/domain'
 import { posterGradient } from '../../lib/posterBox'
 import { pressable } from '../../lib/a11y'
 import Button from '../ui/Button'
@@ -149,7 +149,19 @@ export default function CalendarView({ works, watched, onOpenWork, onMarkWatched
     const cat = w.category
     if (category !== 'all' && cat !== category) return
 
-    if (w.seasons && (cat === 'series' || cat === 'animes' || cat === 'mangas' || cat === 'musique' || !cat)) {
+    if (cat === 'musique') {
+      // Pas de statut : les nouveautés non écoutées, puis la prochaine sortie annoncée
+      let first = null, remaining = 0, nextUp = null
+      ;(w.seasons || []).forEach((s) => s.episodes.forEach((e) => {
+        if (e.air > now) { nextUp ||= { s, e }; return }
+        if (e.air > 0 && isFollowed(w, e) && !watched[`${w.id}-${s.n}-${e.n}`]) {
+          first ||= { s, e }
+          remaining++
+        }
+      }))
+      if (first) catchGroups.push({ w, ...first, remaining, type: 'episode' })
+      if (nextUp) upcoming.push({ w, ...nextUp, type: 'episode' })
+    } else if (w.seasons && (cat === 'series' || cat === 'animes' || cat === 'mangas' || !cat)) {
       // Series / animes: episode-based logic
       let first = null, remaining = 0
       w.seasons.forEach((s) => s.episodes.forEach((e) => {

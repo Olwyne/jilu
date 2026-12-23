@@ -89,3 +89,11 @@ export function formatWatchTime(totalMins, t) {
 
 // Musique : le numéro de saison est l'identifiant Deezer de l'album, on affiche son nom
 export const seasonLabel = (work, season) => (work?.category === 'musique' ? season.name || '' : `S${season.n}`)
+
+// Musique : pas de statut, on ne rattrape pas toute une discographie, seulement les sorties depuis l'ajout (et le mois qui le précède)
+export const isFollowed = (work, ep) => work.category !== 'musique' || ep.air > (work.added || 0) - 30 * DAY
+
+// Badge du calendrier : épisodes sortis et non vus des œuvres en cours, nouveautés non écoutées des artistes
+export const toCatchCount = (works, watched, now) => Object.values(works)
+  .filter((w) => w.seasons && (w.category === 'musique' || w.status === 'en_cours'))
+  .reduce((n, w) => n + w.seasons.reduce((m, s) => m + s.episodes.filter((e) => e.air > 0 && e.air <= now && isFollowed(w, e) && !watched[`${w.id}-${s.n}-${e.n}`]).length, 0), 0)

@@ -54,4 +54,14 @@ describe('LibraryView', () => {
     await user.click(screen.getByText('Games'))
     expect(screen.getByText('Plan to play')).toBeInTheDocument()
   })
+
+  it('has no status filter for music, and a status filter leaves music out', async () => {
+    const all = { ...works, m: { id: 'm', title: 'BTS', category: 'musique', status: 'en_cours' } }
+    render(<LibraryView works={all} watched={{}} ratings={{}} favorites={{}} onOpenWork={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Watching' }))
+    expect(screen.queryByText('BTS')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Music/ }))
+    expect(screen.getByText('BTS')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Watching' })).not.toBeInTheDocument()
+  })
 })

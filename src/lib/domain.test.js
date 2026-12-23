@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hash, initials, fmtDate, relText, term, seasonLabel, CAT, STATUS, DAY, formatWatchTime } from './domain'
+import { hash, initials, fmtDate, relText, term, seasonLabel, toCatchCount, CAT, STATUS, DAY, formatWatchTime } from './domain'
 
 describe('domain helpers', () => {
   it('hash is deterministic and non-negative', () => {
@@ -63,5 +63,17 @@ describe('seasonLabel', () => {
   it('names the album for music, numbers the season otherwise', () => {
     expect(seasonLabel({ category: 'musique' }, { n: 302127, name: 'Discovery' })).toBe('Discovery')
     expect(seasonLabel({ category: 'series' }, { n: 3, name: 'Saison 3' })).toBe('S3')
+  })
+})
+
+describe('toCatchCount', () => {
+  it('counts series in progress, and for music only releases around or after the addition', () => {
+    const seasons = [{ n: 1, episodes: [{ n: 1, air: 10 }, { n: 2, air: 100 * DAY }] }]
+    const works = {
+      s: { id: 's', category: 'series', status: 'en_cours', seasons },
+      w: { id: 'w', category: 'series', status: 'a_voir', seasons },
+      m: { id: 'm', category: 'musique', status: 'a_voir', added: 100 * DAY, seasons },
+    }
+    expect(toCatchCount(works, { 's-1-1': 1 }, 200 * DAY)).toBe(2)
   })
 })

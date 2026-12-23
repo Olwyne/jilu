@@ -293,6 +293,7 @@
   "search.placeholder": "Add a series, movie, anime…",
   "search.escape": "Esc",
   "search.add": "+ Add",
+  "search.adding": "Adding…",
   "search.added": "Added ✓",
   "search.addedToast": "Added to your library",
   "search.addFailed": "Could not add it, try again later",
