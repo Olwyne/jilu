@@ -68,8 +68,8 @@ describe('CalendarView', () => {
 
   it('lists an unheard track under the music filter, with the album name', async () => {
     const user = userEvent.setup()
-    const works = { w1: { id: 'w1', title: 'Daft Punk', category: 'musique', status: 'en_cours', added: now - 2 * DAY, seasons: [{ n: 302127, name: 'Discovery', episodes: [{ n: 1, title: 'One More Time', air: now - DAY }] }] } }
-    render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
+    const works = { w1: { id: 'w1', title: 'Daft Punk', category: 'musique', status: 'en_cours', added: now - 2 * DAY, seasons: [{ n: 9, name: 'Heard', episodes: [{ n: 1, title: 'h', air: now - 200 * DAY }] }, { n: 302127, name: 'Discovery', episodes: [{ n: 1, title: 'One More Time', air: now - DAY }] }] } }
+    render(<CalendarView works={works} watched={{ 'w1-9-1': 1 }} onOpenWork={() => {}} onMarkWatched={() => {}} />)
     await user.click(screen.getByText('Music'))
     expect(screen.getByText('Daft Punk')).toBeInTheDocument()
     expect(screen.getByText(/Discovery · Track 1/)).toBeInTheDocument()
@@ -77,11 +77,11 @@ describe('CalendarView', () => {
 
   it('lists only music released after the artist was added, whatever the status', async () => {
     const user = userEvent.setup()
-    const works = { w1: { id: 'w1', title: 'BTS', category: 'musique', status: 'a_voir', added: now - 2 * DAY, seasons: [
+    const works = { w1: { id: 'w1', title: 'BTS', category: 'musique', status: 'a_voir', added: now - 2 * DAY, seasons: [{ n: 9, name: 'Heard', episodes: [{ n: 1, title: 'h', air: now - 200 * DAY }] }, 
       { n: 10, name: 'Old', episodes: [{ n: 1, title: 'a', air: now - 90 * DAY }] },
       { n: 11, name: 'Fresh', episodes: [{ n: 1, title: 'b', air: now - DAY }] },
     ] } }
-    render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
+    render(<CalendarView works={works} watched={{ 'w1-9-1': 1 }} onOpenWork={() => {}} onMarkWatched={() => {}} />)
     await user.click(screen.getByText('Music'))
     expect(screen.getByText(/Fresh · Track 1/)).toBeInTheDocument()
     expect(screen.queryByText(/Old · /)).not.toBeInTheDocument()
@@ -89,11 +89,11 @@ describe('CalendarView', () => {
 
   it('keeps an album released just before the artist was added, and announces the next one', async () => {
     const user = userEvent.setup()
-    const works = { w1: { id: 'w1', title: 'BTS', category: 'musique', status: 'a_voir', added: now, seasons: [
+    const works = { w1: { id: 'w1', title: 'BTS', category: 'musique', status: 'a_voir', added: now, seasons: [{ n: 9, name: 'Heard', episodes: [{ n: 1, title: 'h', air: now - 200 * DAY }] }, 
       { n: 11, name: 'Just out', episodes: [{ n: 1, title: 'b', air: now - 10 * DAY }] },
       { n: 12, name: 'Announced', episodes: [{ n: 1, title: 'c', air: now + 10 * DAY }] },
     ] } }
-    render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
+    render(<CalendarView works={works} watched={{ 'w1-9-1': 1 }} onOpenWork={() => {}} onMarkWatched={() => {}} />)
     expect(screen.getByText(/Just out · Track 1/)).toBeInTheDocument()
     await user.click(screen.getByText(/Upcoming/))
     expect(screen.getByText(/Announced · Track 1/)).toBeInTheDocument()
@@ -111,14 +111,14 @@ describe('CalendarView', () => {
     expect(screen.queryByText(/Old · Track 1/)).not.toBeInTheDocument()
   })
 
-  it('does not list a never-heard artist in both To catch up and To start', async () => {
+  it('puts a never-heard artist under To start only, even with a new release', async () => {
     const user = userEvent.setup()
     const works = { w1: { id: 'w1', title: 'izna', category: 'musique', status: 'a_voir', added: now, seasons: [
       { n: 10, name: 'Fresh', episodes: [{ n: 1, title: 'a', air: now - DAY }] },
     ] } }
     render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
-    expect(screen.getByText('izna')).toBeInTheDocument()
-    await user.click(screen.getByText(/To start/))
     expect(screen.queryByText('izna')).not.toBeInTheDocument()
+    await user.click(screen.getByText(/To start/))
+    expect(screen.getByText('izna')).toBeInTheDocument()
   })
 })

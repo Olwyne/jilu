@@ -74,6 +74,8 @@ describe('toCatchCount', () => {
       w: { id: 'w', category: 'series', status: 'a_voir', seasons },
       m: { id: 'm', category: 'musique', status: 'a_voir', added: 100 * DAY, seasons },
     }
-    expect(toCatchCount(works, { 's-1-1': 1 }, 200 * DAY)).toBe(2)
+    expect(toCatchCount(works, { 's-1-1': 1, 'm-1-1': 1 }, 200 * DAY)).toBe(2)
+    // artiste jamais écouté : « à commencer », pas dans le badge
+    expect(toCatchCount(works, { 's-1-1': 1 }, 200 * DAY)).toBe(1)
   })
 })

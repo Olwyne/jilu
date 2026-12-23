@@ -163,8 +163,9 @@ export default function CalendarView({ works, watched, onOpenWork, onMarkWatched
           remaining++
         }
       }))
-      if (first) catchGroups.push({ w, ...first, remaining, type: 'episode' })
-      if (!started && !first && oldest) toStart.push({ w, ...oldest, remaining: aired, type: 'episode' })
+      // « À rattraper » seulement pour un artiste déjà écouté
+      if (started && first) catchGroups.push({ w, ...first, remaining, type: 'episode' })
+      if (!started && oldest) toStart.push({ w, ...oldest, remaining: aired, type: 'episode' })
       if (nextUp) upcoming.push({ w, ...nextUp, type: 'episode' })
     } else if (w.seasons && (cat === 'series' || cat === 'animes' || cat === 'mangas' || !cat)) {
       // Series / animes: episode-based logic
