@@ -98,4 +98,16 @@ describe('CalendarView', () => {
     await user.click(screen.getByText(/Upcoming/))
     expect(screen.getByText(/Announced · Track 1/)).toBeInTheDocument()
   })
+
+  it('offers a never-heard artist under To start, even without a recent release', async () => {
+    const user = userEvent.setup()
+    const works = { w1: { id: 'w1', title: 'BTS', category: 'musique', status: 'a_voir', added: now, seasons: [
+      { n: 10, name: 'Old', episodes: [{ n: 1, title: 'a', air: now - 90 * DAY }] },
+    ] } }
+    const { rerender } = render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
+    await user.click(screen.getByText(/To start/))
+    expect(screen.getByText(/Old · Track 1/)).toBeInTheDocument()
+    rerender(<CalendarView works={works} watched={{ 'w1-10-1': 1 }} onOpenWork={() => {}} onMarkWatched={() => {}} />)
+    expect(screen.queryByText(/Old · Track 1/)).not.toBeInTheDocument()
+  })
 })
