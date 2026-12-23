@@ -110,4 +110,15 @@ describe('CalendarView', () => {
     rerender(<CalendarView works={works} watched={{ 'w1-10-1': 1 }} onOpenWork={() => {}} onMarkWatched={() => {}} />)
     expect(screen.queryByText(/Old · Track 1/)).not.toBeInTheDocument()
   })
+
+  it('does not list a never-heard artist in both To catch up and To start', async () => {
+    const user = userEvent.setup()
+    const works = { w1: { id: 'w1', title: 'izna', category: 'musique', status: 'a_voir', added: now, seasons: [
+      { n: 10, name: 'Fresh', episodes: [{ n: 1, title: 'a', air: now - DAY }] },
+    ] } }
+    render(<CalendarView works={works} watched={{}} onOpenWork={() => {}} onMarkWatched={() => {}} />)
+    expect(screen.getByText('izna')).toBeInTheDocument()
+    await user.click(screen.getByText(/To start/))
+    expect(screen.queryByText('izna')).not.toBeInTheDocument()
+  })
 })
