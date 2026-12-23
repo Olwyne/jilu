@@ -150,16 +150,21 @@ export default function CalendarView({ works, watched, onOpenWork, onMarkWatched
     if (category !== 'all' && cat !== category) return
 
     if (cat === 'musique') {
-      // Pas de statut : les nouveautés non écoutées, puis la prochaine sortie annoncée
-      let first = null, remaining = 0, nextUp = null
+      // Pas de statut : jamais écouté → « à commencer » ; les nouveautés non écoutées à rattraper ; la prochaine sortie annoncée
+      let first = null, remaining = 0, nextUp = null, oldest = null, aired = 0, started = false
       ;(w.seasons || []).forEach((s) => s.episodes.forEach((e) => {
         if (e.air > now) { nextUp ||= { s, e }; return }
-        if (e.air > 0 && isFollowed(w, e) && !watched[`${w.id}-${s.n}-${e.n}`]) {
+        if (watched[`${w.id}-${s.n}-${e.n}`]) { started = true; return }
+        if (!(e.air > 0)) return
+        oldest ||= { s, e }
+        aired++
+        if (isFollowed(w, e)) {
           first ||= { s, e }
           remaining++
         }
       }))
       if (first) catchGroups.push({ w, ...first, remaining, type: 'episode' })
+      if (!started && oldest) toStart.push({ w, ...oldest, remaining: aired, type: 'episode' })
       if (nextUp) upcoming.push({ w, ...nextUp, type: 'episode' })
     } else if (w.seasons && (cat === 'series' || cat === 'animes' || cat === 'mangas' || !cat)) {
       // Series / animes: episode-based logic
