@@ -11,8 +11,9 @@ vi.mock('firebase/firestore', () => ({
   deleteField: firestore.deleteField,
 }))
 const mods = vi.hoisted(() => ({
-  cache: { setMany: vi.fn(async () => {}), deleteMany: vi.fn(async () => {}) },
+  cache: { get: vi.fn(), set: vi.fn(async () => {}), delete: vi.fn(async () => {}), setMany: vi.fn(async () => {}), deleteMany: vi.fn(async () => {}) },
   syncLibrary: vi.fn(),
+  cachedLibrary: vi.fn(),
   clearLibraryCache: vi.fn(async () => {}),
   loadCatalog: vi.fn(),
   commitPlan: vi.fn(async () => ({ writes: 1 })),
@@ -20,7 +21,7 @@ const mods = vi.hoisted(() => ({
   requestCatalogCreation: vi.fn(),
 }))
 vi.mock('../data/cache.js', () => ({ createCache: async () => mods.cache }))
-vi.mock('../data/library.js', () => ({ syncLibrary: mods.syncLibrary, clearLibraryCache: mods.clearLibraryCache }))
+vi.mock('../data/library.js', () => ({ syncLibrary: mods.syncLibrary, cachedLibrary: mods.cachedLibrary, clearLibraryCache: mods.clearLibraryCache }))
 vi.mock('../data/catalog.js', () => ({ loadCatalog: mods.loadCatalog }))
 vi.mock('../data/writeV2.js', async (orig) => ({ ...(await orig()), commitPlan: mods.commitPlan }))
 vi.mock('../data/refreshClient.js', () => ({
@@ -30,7 +31,7 @@ vi.mock('../data/refreshClient.js', () => ({
   AUTO_REFRESH_MIN_AGE_MS: 24 * 3600 * 1000,
 }))
 
-import { useAppData } from './useAppData.js'
+import { useAppData, clearLocalCaches } from './useAppData.js'
 
 const season = (n, c) => ({ n, name: null, episodes: Array.from({ length: c }, (_, i) => ({ n: i + 1, title: `E${i + 1}`, air: 1000 })) })
 const lib = (id, over = {}) => ({ id, catalogId: id, title: `T ${id}`, status: 'en_cours', eps: {}, watchedCount: 0, updatedAt: 1, ...over })
@@ -42,6 +43,8 @@ beforeEach(() => {
   mods.syncLibrary.mockResolvedValue({ library: { a: lib('a'), z: lib('z', { status: 'termine' }) }, fetched: 2 })
   mods.loadCatalog.mockImplementation(async (db, ids) => ({ catalog: Object.fromEntries(ids.map((id) => [id, cat(id)])), fetched: ids.length }))
   mods.requestCatalogRefresh.mockResolvedValue({ status: 'refreshed' })
+  mods.cachedLibrary.mockResolvedValue(null)
+  mods.cache.get.mockResolvedValue(undefined)
 })
 
 async function mount(mainDoc = { settings: { darkMode: false }, profile: { handle: 'moi' }, ratings: { 'w:ignore': 1 } }) {
@@ -82,6 +85,75 @@ describe('useAppData : lecture', () => {
     const { result } = renderHook(() => useAppData({ uid: 'u1' }))
     await waitFor(() => expect(result.current.error?.message).toBe('permission-denied'))
     expect(result.current.loading).toBe(false)
+  })
+})
+
+describe('useAppData : affichage du cache avant la réponse du serveur', () => {
+  let reply
+  const fromServer = (main) => act(async () => {
+    snapshotCallbacks[0].onNext({ exists: () => true, data: () => main })
+    reply({ library: { a: lib('a', { eps: { '1-1': 7 }, watchedCount: 1 }) }, fetched: 1 })
+  })
+  async function openFromCache() {
+    mods.cache.get.mockResolvedValue({ profile: { handle: 'moi' }, settings: { darkMode: false }, feed: [] })
+    mods.cachedLibrary.mockResolvedValue({ a: lib('a') })
+    mods.syncLibrary.mockImplementation(() => new Promise((r) => { reply = r }))
+    const hook = renderHook(() => useAppData({ uid: 'u1' }))
+    await waitFor(() => expect(hook.result.current.loading).toBe(false))
+    return hook
+  }
+
+  it('affiche le cache sans réseau, puis ce que le serveur renvoie', async () => {
+    const { result } = await openFromCache()
+    expect(result.current.synced).toBe(false)
+    expect(result.current.data.profile.handle).toBe('moi')
+    expect(result.current.data.works.a.seasons).toHaveLength(1)
+    expect(mods.loadCatalog.mock.calls.every((c) => c[3].cacheOnly)).toBe(true)
+    await fromServer({ profile: { handle: 'nouveau' } })
+    expect(result.current.synced).toBe(true)
+    expect(result.current.data.profile.handle).toBe('nouveau')
+    expect(result.current.data.watched).toEqual({ 'a-1-1': 7 })
+    expect(mods.cache.set).toHaveBeenCalledWith('main:u1', { profile: { handle: 'nouveau' } })
+  })
+
+  it('une action attend le serveur et part de ses données', async () => {
+    const { result } = await openFromCache()
+    let done
+    act(() => { done = result.current.writeLibrary({ set: { a: { 'eps.1-2': 9 } } }) })
+    expect(mods.commitPlan).not.toHaveBeenCalled()
+    await fromServer({ profile: { handle: 'moi' } })
+    await act(() => done)
+    expect(mods.commitPlan.mock.calls[0][2].patches.a).toMatchObject({ 'eps.1-2': 9, watchedCount: 2 })
+  })
+
+  it('un champ changé sur un autre appareil n’est pas écrasé ; un champ inchangé est écrit', async () => {
+    const { result } = await openFromCache()
+    let stale, ok
+    act(() => {
+      stale = result.current.mutate({ feed: [{ id: 'ici' }] }).catch((e) => e)
+      ok = result.current.mutate({ settings: { darkMode: true } })
+    })
+    await fromServer({ settings: { darkMode: false }, feed: [{ id: 'ailleurs' }] })
+    await act(async () => { expect((await stale).message).toBe('changed-elsewhere'); await ok })
+    expect(firestore.setDoc.mock.calls.map((c) => c[1])).toEqual([{ settings: { darkMode: true } }])
+    expect(result.current.data.feed).toEqual([{ id: 'ailleurs' }])
+    expect(result.current.saveError).not.toBeNull()
+  })
+
+  it('hors ligne : un document « absent » n’est pas pris pour un compte vide, l’action en attente échoue', async () => {
+    const { result } = await openFromCache()
+    let write
+    act(() => { write = result.current.mutate({ settings: {} }).catch((e) => e) })
+    await act(async () => { snapshotCallbacks[0].onNext({ exists: () => false, metadata: { fromCache: true } }) })
+    expect((await write).message).toBe('offline')
+    expect(result.current.error?.message).toBe('offline')
+    expect(mods.cache.set).not.toHaveBeenCalled()
+    expect(firestore.setDoc).not.toHaveBeenCalled()
+  })
+
+  it('déconnexion : la copie du document utilisateur est effacée aussi', async () => {
+    await clearLocalCaches('u1')
+    expect(mods.cache.delete).toHaveBeenCalledWith('main:u1')
   })
 })
 

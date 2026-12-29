@@ -51,62 +51,6 @@ export default defineConfig(({ mode }) => {
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}'],
         // Inutiles hors ligne ou rarement utilisés : téléchargés seulement à l'usage
         globIgnores: ['og-image.jpg', 'assets/{library,crop}-*.webp', 'assets/jszip*.js', 'assets/*-vietnamese-*.woff2'],
-        // Les affiches sont téléchargées par le service worker : leurs hôtes doivent figurer dans connect-src (vercel.json)
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/image\.tmdb\.org\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'tmdb-images',
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/cdn-images\.dzcdn\.net\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'deezer-images',
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/s4\.anilist\.co\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'anilist-images',
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/images\.igdb\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'igdb-images',
-              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/media\.rawg\.io\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'rawg-images',
-              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/books\.google\.com\/books\/content.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'gbooks-images',
-              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
-            },
-          },
-          {
-            urlPattern: /^https:\/\/graphql\.anilist\.co\/.*/i,
-            handler: 'NetworkFirst',
-            options: { cacheName: 'anilist-api', networkTimeoutSeconds: 5 },
-          },
-        ],
       },
       manifest: {
         name: 'Jilu',

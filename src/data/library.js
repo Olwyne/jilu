@@ -1,6 +1,6 @@
 // Synchronisation « par delta » de la bibliothèque v2 : au démarrage, on part du cache local (0 lecture)
 // et on ne lit sur le serveur que les documents modifiés depuis la dernière synchronisation.
-import { collection, getDocs, orderBy, query, where, writeBatch } from 'firebase/firestore'
+import { collection, getDocsFromServer, orderBy, query, where, writeBatch } from 'firebase/firestore'
 
 // Les horloges des appareils diffèrent un peu : on relit une petite fenêtre de recouvrement.
 export const OVERLAP_MS = 10 * 60 * 1000
@@ -19,7 +19,8 @@ export async function syncLibrary(db, uid, cache, { now = Date.now(), purge = fa
   const full = now - meta.fullSyncAt > FULL_RESYNC_MS
   const since = full ? 0 : meta.lastSync
 
-  const snap = await getDocs(query(
+  // FromServer : hors ligne, getDocs répond « aucun changement » ; la relecture complète viderait alors le cache
+  const snap = await getDocsFromServer(query(
     collection(db, 'users', uid, 'library'),
     where('updatedAt', '>', since),
     orderBy('updatedAt'),
@@ -55,8 +56,17 @@ export async function syncLibrary(db, uid, cache, { now = Date.now(), purge = fa
     fullSyncAt: full ? now : meta.fullSyncAt,
   })
 
-  const library = Object.fromEntries((await cache.entries(prefix)).map(([k, v]) => [k.slice(prefix.length), v]))
-  return { library, fetched: snap.size, full }
+  return { library: await readLibrary(cache, uid), fetched: snap.size, full }
+}
+
+async function readLibrary(cache, uid) {
+  const prefix = `lib:${uid}:`
+  return Object.fromEntries((await cache.entries(prefix)).map(([k, v]) => [k.slice(prefix.length), v]))
+}
+
+// Copie locale telle quelle, sans réseau ; null si ce compte n'a jamais été synchronisé sur cet appareil
+export async function cachedLibrary(cache, uid) {
+  return (await cache.get(metaKey(uid))) ? readLibrary(cache, uid) : null
 }
 
 // À la déconnexion : la bibliothèque est privée, on ne la laisse pas sur l'appareil.

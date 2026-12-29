@@ -103,272 +103,184 @@ export async function prepareImport(data, { works, watched, ratings, favorites }
   return importOps(data, { works, watched, ratings, favorites })
 }
 
+// --- Lecture des deux formats d'export TV Time ---
+// Chacun donne { shows, movies, progress } : `find` cherche l'œuvre sur TMDB, `label` la nomme si elle échoue.
+const time = (date) => (date ? new Date(date).getTime() : Date.now())
+const inFrench = (path, params) => tmdbFetch(path, { language: 'fr-FR', ...params })
+
+async function searchByName(kind, name) {
+  const { results } = await inFrench(`/search/${kind}`, { query: name })
+  if (!results?.[0]) throw new Error('introuvable') // sans fiche TMDB, ce format ne donne qu'un nom : rien à importer
+  return results[0]
+}
+
+// Export RGPD : plusieurs CSV, les œuvres n'y ont qu'un nom
+async function readGdpr(zip, onStatus) {
+  const rows = async (name) => { const f = zip.file(name); return f ? parseCSV(await f.async('string')) : [] }
+  const named = (list, status) => new Set(list.filter(r => r.tv_show_name && (!status || r.status === status)).map(r => r.tv_show_name))
+  const followed = named(await rows('followed_tv_show.csv'))
+  const special = await rows('user_show_special_status.csv')
+  const forLater = named(special, 'for_later'), favorite = named(special, 'favorite')
+
+  onStatus(i18n.t('import.analyzing'))
+  if (!zip.file('tracking-prod-records-v2.csv')) { onStatus(i18n.t('import.missingTracking')); return null }
+  const history = new Map() // série -> saison -> épisode -> date
+  for (const r of await rows('tracking-prod-records-v2.csv')) {
+    const name = r.series_name
+    if (!name || (followed.size && !followed.has(name))) continue
+    const sNum = parseInt(r.s_no), eNum = parseInt(r.ep_no)
+    if (isNaN(sNum) || isNaN(eNum) || sNum < 1 || eNum < 1) continue
+    if (!history.has(name)) history.set(name, new Map())
+    const seasons = history.get(name)
+    if (!seasons.has(sNum)) seasons.set(sNum, new Map())
+    if (!seasons.get(sNum).has(eNum)) seasons.get(sNum).set(eNum, time(r.created_at))
+  }
+
+  const ratings = new Map()
+  for (const r of await rows('tv_show_rate.csv')) {
+    const rt = Math.round(parseFloat(r.rating))
+    if (rt >= 1 && rt <= 5) ratings.set(norm(r.tv_show_name), rt)
+  }
+
+  const firstSeen = new Map()
+  for (const r of await rows('tracking-prod-records.csv')) {
+    const name = r.movie_name?.trim(); if (!name) continue
+    const ts = time(r.created_at)
+    if (!firstSeen.has(name) || firstSeen.get(name) > ts) firstSeen.set(name, ts)
+  }
+
+  const byNumber = ([x], [y]) => x - y
+  return {
+    progress: ['import.searchTmdb', 'import.moviesTmdb'],
+    shows: [...history].map(([name, seasons]) => ({
+      label: name, title: name, find: () => searchByName('tv', name),
+      status: forLater.has(name) ? 'a_voir' : 'en_cours', favorite: favorite.has(name), rating: ratings.get(norm(name)),
+      seasons: [...seasons].sort(byNumber).map(([n, eps]) => ({ n, name: null, episodes: [...eps].sort(byNumber).map(([e, ts]) => ({ n: e, title: 'Épisode ' + e, air: ts })) })),
+      watched: [...seasons].flatMap(([n, eps]) => [...eps].map(([e, ts]) => [`${n}-${e}`, ts])),
+    })),
+    movies: [...firstSeen].map(([name, watchedAt]) => ({ label: name, title: name, watchedAt, find: () => searchByName('movie', name) })),
+  }
+}
+
+// Export « TV Time Out » : JSON avec identifiants tvdb/imdb ; une œuvre sans correspondance est gardée comme fiche locale
+const OUT_STATUS = { up_to_date: 'en_cours', continuing: 'en_cours', watch_later: 'a_voir', not_started_yet: 'a_voir', stopped: 'abandonne' }
+
+async function readTVTimeOut(zip, onStatus) {
+  const json = async (pattern) => { const f = zip.file(pattern)[0]; return f && JSON.parse(await f.async('string')) }
+  const series = await json(/^tvtime-series-.*\.json$/)
+  if (!series) { onStatus(i18n.t('import.missingSeries')); return null }
+  const movies = await json(/^tvtime-movies-.*\.json$/) || []
+  return {
+    progress: ['import.seriesProgress', 'import.moviesProgress'],
+    shows: series.map(show => ({
+      label: show.title || String(show.id?.tvdb || '?'), title: show.title,
+      find: async () => show.id?.tvdb && (await inFrench(`/find/${show.id.tvdb}`, { external_source: 'tvdb_id' })).tv_results?.[0],
+      status: OUT_STATUS[show.status] || 'en_cours', favorite: show.is_favorite,
+      seasons: (show.seasons || []).map(s => ({ n: s.number, name: null, episodes: (s.episodes || []).map(e => ({ n: e.number, title: e.name || ('Épisode ' + e.number), air: time(e.watched_at) })) })),
+      watched: (show.seasons || []).flatMap(s => (s.episodes || []).filter(e => e.is_watched).map(e => [`${s.number}-${e.number}`, time(e.watched_at)])),
+    })),
+    movies: movies.map(movie => ({
+      label: movie.title || String(movie.id?.imdb || '?'), title: movie.title, year: movie.year, watchedAt: time(movie.watched_at),
+      find: async () => {
+        const hit = movie.id?.imdb && (await inFrench(`/find/${movie.id.imdb}`, { external_source: 'imdb_id' })).movie_results?.[0]
+        return hit || (movie.title && (await inFrench('/search/movie', { query: movie.title })).results?.[0])
+      },
+    })),
+  }
+}
+
+// --- Des œuvres lues aux fiches de l'application ---
+const yearOf = (date) => parseInt((date || '').slice(0, 4)) || 0
+const fromHit = (hit) => ({
+  source: 'tmdb', sourceId: hit?.id, overview: hit?.overview || '',
+  poster: hit?.poster_path ? `https://image.tmdb.org/t/p/w300${hit.poster_path}` : null, added: Date.now(),
+})
+
+// Quelques recherches à la fois, avec une pause : TMDB limite le débit. Une œuvre en échec n'arrête pas les autres.
+async function inBatches(items, onProgress, failed, addItem) {
+  for (let i = 0; i < items.length; i += BATCH) {
+    onProgress({ done: Math.min(i + BATCH, items.length), total: items.length })
+    await Promise.all(items.slice(i, i + BATCH).map(async item => {
+      try { addItem(item, await item.find()) } catch (e) { console.warn('Import :', item.label, e.message); failed.push(item.label) }
+    }))
+    await new Promise(r => setTimeout(r, 150))
+  }
+}
+
 // store : { writeLibrary, createCatalogDocs } fournis par useAppData
 export function useImport(data, { writeLibrary, createCatalogDocs }) {
-  // Œuvres trouvées sur TMDB : fiches partagées créées par le serveur ; puis bibliothèque (une écriture par œuvre)
-  async function saveImport(maps, onStatus, failed) {
-    await writeLibrary(await prepareImport(data, maps, {
-      createCatalogDocs: (ids) => createCatalogDocs(ids, { onProgress: (done, total) => onStatus(i18n.t('import.catalog', { done, total })) }),
-      failed,
-    }))
-  }
-
-  async function importTVTime(onStatus, onFailed) {
+  async function runImport(read, onStatus, onFailed) {
     const file = await pickFile('.zip')
     if (!file) return
     onStatus(i18n.t('import.reading'))
     try {
-      const zip = await loadZip(file)
+      const found = await read(await loadZip(file), onStatus)
+      if (!found) return
 
-      // Followed + special status
-      const followedNames = new Set()
-      const forLaterNames = new Set()
-      const favoriteNames = new Set()
-      const followedFile = zip.file('followed_tv_show.csv')
-      if (followedFile) parseCSV(await followedFile.async('string')).forEach(r => { if (r.tv_show_name) followedNames.add(r.tv_show_name) })
-      const specialFile = zip.file('user_show_special_status.csv')
-      if (specialFile) parseCSV(await specialFile.async('string')).forEach(r => {
-        if (r.status === 'for_later' && r.tv_show_name) forLaterNames.add(r.tv_show_name)
-        if (r.status === 'favorite' && r.tv_show_name) favoriteNames.add(r.tv_show_name)
-      })
-
-      // Tracking history
-      onStatus(i18n.t('import.analyzing'))
-      const trackFile = zip.file('tracking-prod-records-v2.csv')
-      if (!trackFile) { onStatus(i18n.t('import.missingTracking')); return }
-      const showData = new Map()
-      parseCSV(await trackFile.async('string')).forEach(r => {
-        const name = r.series_name; if (!name) return
-        if (followedNames.size && !followedNames.has(name)) return
-        const sNum = parseInt(r.s_no), eNum = parseInt(r.ep_no)
-        if (isNaN(sNum) || isNaN(eNum) || sNum < 1 || eNum < 1) return
-        const watchedAt = r.created_at ? new Date(r.created_at).getTime() : Date.now()
-        if (!showData.has(name)) showData.set(name, { seasons: new Map() })
-        const sd = showData.get(name)
-        if (!sd.seasons.has(sNum)) sd.seasons.set(sNum, new Map())
-        const sm = sd.seasons.get(sNum)
-        if (!sm.has(eNum)) sm.set(eNum, { watchedAt })
-      })
-
-      // Ratings
-      const ratingByNorm = new Map()
-      const rateFile = zip.file('tv_show_rate.csv')
-      if (rateFile) parseCSV(await rateFile.async('string')).forEach(r => {
-        const rt = Math.round(parseFloat(r.rating))
-        if (!isNaN(rt) && rt >= 1 && rt <= 5) ratingByNorm.set(norm(r.tv_show_name), rt)
-      })
-
-      const watched = { ...data.watched }
-      const ratings = { ...data.ratings }
       const works = { ...data.works }
-      const favorites = { ...(data.favorites || {}) }
-      const failed = []
-      let newImports = 0, totalEps = 0
-
-      const applyEps = (workId, tvData, nName) => {
-        tvData.seasons.forEach((epMap, sNum) => {
-          epMap.forEach(({ watchedAt }, eNum) => {
-            const key = workId + '-' + sNum + '-' + eNum
-            if (!watched[key]) { watched[key] = watchedAt; totalEps++ }
-          })
-          const r = ratingByNorm.get(nName)
-          if (r && !ratings['s:' + workId + '-' + sNum]) ratings['s:' + workId + '-' + sNum] = r
-        })
-      }
-
-      const showNames = Array.from(showData.keys())
-      const existingByTmdb = new Map(Object.values(works).filter(w => w.tmdbId).map(w => [w.tmdbId, w]))
-
-      for (let i = 0; i < showNames.length; i += BATCH) {
-        onStatus(i18n.t('import.searchTmdb', { done: Math.min(i + BATCH, showNames.length), total: showNames.length }))
-        await Promise.all(showNames.slice(i, i + BATCH).map(async showName => {
-          const tvData = showData.get(showName)
-          const nName = norm(showName)
-          try {
-            const { results } = await tmdbFetch('/search/tv', { query: showName, language: 'fr-FR', page: 1 })
-            const hit = results?.[0]; if (!hit) { failed.push(showName); return }
-            const tmdbId = String(hit.id)
-            const workId = `tmdb-tv-${hit.id}`
-            // par id aussi : les œuvres ajoutées par la recherche n'ont pas de champ tmdbId
-            const existing = existingByTmdb.get(tmdbId) || works[workId]
-            if (existing) { applyEps(existing.id, tvData, nName); return }
-            const year = hit.first_air_date ? parseInt(hit.first_air_date.slice(0, 4)) : 0
-            const isAnime = (hit.genre_ids || []).includes(16) && (hit.origin_country || []).includes('JP')
-            const seasons = Array.from(tvData.seasons.entries()).sort(([a], [b]) => a - b).map(([sNum, epMap]) => ({
-              n: sNum, name: null,
-              episodes: Array.from(epMap.entries()).sort(([a], [b]) => a - b).map(([eNum, { watchedAt }]) => ({ n: eNum, title: 'Épisode ' + eNum, air: watchedAt }))
-            }))
-            const newWork = {
-              id: workId, source: 'tmdb', sourceId: hit.id, tmdbId,
-              title: hit.name || showName, category: isAnime ? 'animes' : 'series',
-              genre: GENRES_TV[hit.genre_ids?.[0]] || 'Série', year,
-              status: forLaterNames.has(showName) ? 'a_voir' : 'en_cours',
-              overview: hit.overview || '',
-              poster: hit.poster_path ? `https://image.tmdb.org/t/p/w300${hit.poster_path}` : null,
-              seasons, added: Date.now()
-            }
-            works[workId] = newWork
-            existingByTmdb.set(tmdbId, newWork)
-            applyEps(workId, tvData, nName)
-            if (favoriteNames.has(showName)) favorites[workId] = true
-            newImports++
-          } catch (e) { console.warn('Import série:', showName, e.message); failed.push(showName) }
-        }))
-        await new Promise(r => setTimeout(r, 150))
-      }
-
-      // Movies
-      const movieFile = zip.file('tracking-prod-records.csv')
-      let newMovies = 0
-      if (movieFile) {
-        const movieData = new Map()
-        parseCSV(await movieFile.async('string')).forEach(r => {
-          const name = r.movie_name?.trim(); if (!name) return
-          const ts = r.created_at ? new Date(r.created_at).getTime() : Date.now()
-          if (!movieData.has(name) || movieData.get(name) > ts) movieData.set(name, ts)
-        })
-        const movieNames = Array.from(movieData.keys())
-        for (let i = 0; i < movieNames.length; i += BATCH) {
-          onStatus(i18n.t('import.moviesTmdb', { done: Math.min(i + BATCH, movieNames.length), total: movieNames.length }))
-          await Promise.all(movieNames.slice(i, i + BATCH).map(async movieName => {
-            const watchedAt = movieData.get(movieName)
-            try {
-              const { results } = await tmdbFetch('/search/movie', { query: movieName, language: 'fr-FR', page: 1 })
-              const hit = results?.[0]; if (!hit) { failed.push(movieName); return }
-              const workId = `tmdb-movie-${hit.id}`
-              if (works[workId]) return
-              works[workId] = {
-                id: workId, source: 'tmdb', sourceId: hit.id, tmdbId: 'm' + hit.id,
-                title: hit.title || movieName, category: 'films',
-                genre: GENRES_MOVIE[hit.genre_ids?.[0]] || 'Film',
-                year: hit.release_date ? parseInt(hit.release_date.slice(0, 4)) : 0,
-                status: 'termine', overview: hit.overview || '',
-                poster: hit.poster_path ? `https://image.tmdb.org/t/p/w300${hit.poster_path}` : null,
-                seasons: null, release: watchedAt, added: Date.now()
-              }
-              newMovies++
-            } catch (e) { console.warn('Import film:', movieName, e.message); failed.push(movieName) }
-          }))
-          await new Promise(r => setTimeout(r, 150))
-        }
-      }
-
-      await saveImport({ works, watched, ratings, favorites }, onStatus, failed)
-      if (onFailed && failed.length > 0) onFailed(failed)
-      onStatus(i18n.t('import.done', { series: i18n.t('import.nSeries', { count: newImports }), episodes: i18n.t('import.nEpisodes', { count: totalEps }), movies: i18n.t('import.nMovies', { count: newMovies }) }))
-    } catch (e) { onStatus(i18n.t('import.error', { message: e.message })) }
-  }
-
-  async function importTVTimeOut(onStatus, onFailed) {
-    const file = await pickFile('.zip')
-    if (!file) return
-    onStatus(i18n.t('import.reading'))
-    const STATUS_MAP = { up_to_date: 'en_cours', continuing: 'en_cours', watch_later: 'a_voir', not_started_yet: 'a_voir', stopped: 'abandonne' }
-    try {
-      const zip = await loadZip(file)
-      const seriesJsonFile = zip.file(/^tvtime-series-.*\.json$/)[0]
-      if (!seriesJsonFile) { onStatus(i18n.t('import.missingSeries')); return }
-
       const watched = { ...data.watched }
-      const works = { ...data.works }
       const ratings = { ...data.ratings }
       const favorites = { ...(data.favorites || {}) }
       const failed = []
       const existingByTmdb = new Map(Object.values(works).filter(w => w.tmdbId).map(w => [w.tmdbId, w]))
-      let newImports = 0, totalEps = 0, newMovies = 0
+      let newShows = 0, newMovies = 0, totalEps = 0
 
-      const series = JSON.parse(await seriesJsonFile.async('string'))
-      for (let i = 0; i < series.length; i += BATCH) {
-        onStatus(i18n.t('import.seriesProgress', { done: Math.min(i + BATCH, series.length), total: series.length }))
-        await Promise.all(series.slice(i, i + BATCH).map(async show => {
-          const tvdbId = show.id?.tvdb
-          try {
-            let hit = null
-            if (tvdbId) {
-              const d = await tmdbFetch(`/find/${tvdbId}`, { external_source: 'tvdb_id', language: 'fr-FR' })
-              hit = (d.tv_results || [])[0]
-            }
-            const title = hit?.name || show.title; if (!title) return
-            const workId = hit ? `tmdb-tv-${hit.id}` : slug(title)
-            if (!workId) return
-            const tmdbId = hit ? String(hit.id) : null
-            let work = (tmdbId && existingByTmdb.get(tmdbId)) || works[workId]
-            if (!work) {
-              const isAnime = hit && (hit.genre_ids || []).includes(16) && (hit.origin_country || []).includes('JP')
-              const seasons = (show.seasons || []).map(s => ({
-                n: s.number, name: null,
-                episodes: (s.episodes || []).map(e => ({ n: e.number, title: e.name || ('Épisode ' + e.number), air: e.watched_at ? new Date(e.watched_at).getTime() : Date.now() }))
-              }))
-              work = {
-                id: workId, source: 'tmdb', sourceId: hit?.id, tmdbId,
-                title, category: isAnime ? 'animes' : 'series',
-                genre: GENRES_TV[hit?.genre_ids?.[0]] || 'Série',
-                year: hit ? parseInt((hit.first_air_date || '').slice(0, 4)) || 0 : 0,
-                status: STATUS_MAP[show.status] || 'en_cours',
-                overview: hit?.overview || '',
-                poster: hit?.poster_path ? `https://image.tmdb.org/t/p/w300${hit.poster_path}` : null,
-                seasons, added: Date.now()
-              }
-              works[workId] = work
-              if (tmdbId) existingByTmdb.set(tmdbId, work)
-              newImports++
-            }
-            if (show.is_favorite) favorites[work.id] = true
-            ;(show.seasons || []).forEach(s => (s.episodes || []).forEach(e => {
-              if (!e.is_watched) return
-              const key = work.id + '-' + s.number + '-' + e.number
-              const ts = e.watched_at ? new Date(e.watched_at).getTime() : Date.now()
-              if (!watched[key]) { watched[key] = ts; totalEps++ }
-            }))
-          } catch (e) { console.warn('Import Out série:', show.title, e.message); failed.push(show.title || String(show.id?.tvdb || '?')) }
-        }))
-        await new Promise(r => setTimeout(r, 150))
-      }
-
-      const moviesFile = zip.file(/^tvtime-movies-.*\.json$/)[0]
-      if (moviesFile) {
-        const movies = JSON.parse(await moviesFile.async('string'))
-        for (let i = 0; i < movies.length; i += BATCH) {
-          onStatus(i18n.t('import.moviesProgress', { done: Math.min(i + BATCH, movies.length), total: movies.length }))
-          await Promise.all(movies.slice(i, i + BATCH).map(async movie => {
-            const imdbId = movie.id?.imdb
-            try {
-              let hit = null
-              if (imdbId) {
-                const d = await tmdbFetch(`/find/${imdbId}`, { external_source: 'imdb_id', language: 'fr-FR' })
-                hit = (d.movie_results || [])[0]
-              }
-              if (!hit && movie.title) {
-                const d = await tmdbFetch('/search/movie', { query: movie.title, language: 'fr-FR' })
-                hit = d.results?.[0]
-              }
-              const title = hit?.title || movie.title; if (!title) return
-              const workId = hit ? `tmdb-movie-${hit.id}` : slug(title)
-              if (!workId || works[workId]) return
-              const watchedAt = movie.watched_at ? new Date(movie.watched_at).getTime() : Date.now()
-              works[workId] = {
-                id: workId, source: 'tmdb', sourceId: hit?.id, tmdbId: hit ? 'm' + hit.id : null,
-                title, category: 'films',
-                genre: GENRES_MOVIE[hit?.genre_ids?.[0]] || 'Film',
-                year: hit ? parseInt((hit.release_date || '').slice(0, 4)) || 0 : movie.year || 0,
-                status: 'termine', overview: hit?.overview || '',
-                poster: hit?.poster_path ? `https://image.tmdb.org/t/p/w300${hit.poster_path}` : null,
-                seasons: null, release: watchedAt, added: Date.now()
-              }
-              newMovies++
-            } catch (e) { console.warn('Import Out film:', movie.title, e.message); failed.push(movie.title || String(movie.id?.imdb || '?')) }
-          }))
-          await new Promise(r => setTimeout(r, 150))
+      function addShow(show, hit) {
+        const title = hit?.name || show.title
+        const id = hit ? `tmdb-tv-${hit.id}` : slug(title)
+        if (!id) return
+        const tmdbId = hit ? String(hit.id) : null
+        // par id aussi : les œuvres ajoutées par la recherche n'ont pas de champ tmdbId
+        let work = (tmdbId && existingByTmdb.get(tmdbId)) || works[id]
+        if (!work) {
+          const isAnime = hit?.genre_ids?.includes(16) && hit.origin_country?.includes('JP')
+          work = {
+            ...fromHit(hit), id, tmdbId, title, category: isAnime ? 'animes' : 'series',
+            genre: GENRES_TV[hit?.genre_ids?.[0]] || 'Série', year: yearOf(hit?.first_air_date),
+            status: show.status, seasons: show.seasons,
+          }
+          works[id] = work
+          if (tmdbId) existingByTmdb.set(tmdbId, work)
+          newShows++
         }
+        if (show.favorite) favorites[work.id] = true
+        for (const [ep, ts] of show.watched) {
+          const key = `${work.id}-${ep}`
+          if (!watched[key]) { watched[key] = ts; totalEps++ }
+        }
+        if (show.rating) for (const s of show.seasons) ratings[`s:${work.id}-${s.n}`] ||= show.rating
       }
 
-      await saveImport({ works, watched, ratings, favorites }, onStatus, failed)
+      function addMovie(movie, hit) {
+        const title = hit?.title || movie.title
+        const id = hit ? `tmdb-movie-${hit.id}` : slug(title)
+        if (!id || works[id]) return
+        works[id] = {
+          ...fromHit(hit), id, tmdbId: hit ? 'm' + hit.id : null, title, category: 'films',
+          genre: GENRES_MOVIE[hit?.genre_ids?.[0]] || 'Film', year: hit ? yearOf(hit.release_date) : movie.year || 0,
+          status: 'termine', seasons: null, release: movie.watchedAt,
+        }
+        newMovies++
+      }
+
+      const [showsKey, moviesKey] = found.progress
+      await inBatches(found.shows, (n) => onStatus(i18n.t(showsKey, n)), failed, addShow)
+      await inBatches(found.movies, (n) => onStatus(i18n.t(moviesKey, n)), failed, addMovie)
+
+      // Œuvres trouvées sur TMDB : fiches partagées créées par le serveur ; puis bibliothèque (une écriture par œuvre)
+      await writeLibrary(await prepareImport(data, { works, watched, ratings, favorites }, {
+        createCatalogDocs: (ids) => createCatalogDocs(ids, { onProgress: (done, total) => onStatus(i18n.t('import.catalog', { done, total })) }),
+        failed,
+      }))
       if (onFailed && failed.length > 0) onFailed(failed)
-      onStatus(i18n.t('import.done', { series: i18n.t('import.nSeries', { count: newImports }), episodes: i18n.t('import.nEpisodes', { count: totalEps }), movies: i18n.t('import.nMovies', { count: newMovies }) }))
+      onStatus(i18n.t('import.done', { series: i18n.t('import.nSeries', { count: newShows }), episodes: i18n.t('import.nEpisodes', { count: totalEps }), movies: i18n.t('import.nMovies', { count: newMovies }) }))
     } catch (e) { onStatus(i18n.t('import.error', { message: e.message })) }
   }
 
-  return { importTVTime, importTVTimeOut }
+  return {
+    importTVTime: (onStatus, onFailed) => runImport(readGdpr, onStatus, onFailed),
+    importTVTimeOut: (onStatus, onFailed) => runImport(readTVTimeOut, onStatus, onFailed),
+  }
 }
 
 function pickFile(accept) {

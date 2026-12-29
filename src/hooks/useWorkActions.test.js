@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { useWorkActions } from './useWorkActions'
+import { useWorkActions, FEED_MAX } from './useWorkActions'
 import { DELETE } from '../data/writeV2.js'
 import { renderHook, act } from '@testing-library/react'
 
@@ -14,6 +14,16 @@ beforeEach(() => {
 })
 
 describe('useWorkActions', () => {
+  it('postComment : le fil garde les commentaires les plus récents, sans grossir sans fin', async () => {
+    const feed = Array.from({ length: FEED_MAX }, (_, i) => ({ id: `c${i}` }))
+    const { result } = renderHook(() => useWorkActions({ works: {}, watched: {}, feed }, store()))
+    await act(async () => { await result.current.postComment('w1', null, null, 'nouveau') })
+    const saved = mutate.mock.calls[0][0].feed
+    expect(saved).toHaveLength(FEED_MAX)
+    expect(saved[0].text).toBe('nouveau')
+    expect(saved.at(-1).id).toBe(`c${FEED_MAX - 2}`)
+  })
+
   it('toggleEpisode marks episode and updates status atomically', async () => {
     const data = { works: { w1: { id: 'w1', status: 'a_voir', seasons: [{ n: 1, episodes: [{ n: 1, air: 0 }, { n: 2, air: 0 }] }] } }, watched: {} }
     const { result } = renderHook(() => useWorkActions(data, store()))

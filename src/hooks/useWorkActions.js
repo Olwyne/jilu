@@ -6,6 +6,8 @@ import { seasonLabel } from '../lib/domain'
 // Avis recopiés dans le document utilisateur pour le fil d'amis : les plus récents seulement (le fil en affiche 50).
 // La source reste la fiche de bibliothèque ; recopier tous les avis réécrivait un tableau sans limite à chaque note.
 const FEED_REVIEWS_MAX = 50
+// Commentaires gardés dans le document utilisateur (limité à 1 Mo par Firestore) : les plus récents
+export const FEED_MAX = 100
 
 // isWatched(clé) : progression après la modification en cours (sans recopier toute la progression)
 function computeAutoStatus(work, isWatched) {
@@ -128,7 +130,7 @@ export function useWorkActions(data, { mutate, writeLibrary }, services = {}) {
     // != null : la saison 0 existe (spéciaux d'animé, scans de manga)
     const key = sNum != null ? `${workId}-${sNum}-${eNum}` : `w:${workId}`
     const entry = { id: 'c' + Date.now(), key, workId, sNum: sNum ?? null, eNum: eNum ?? null, text: t, ts: Date.now(), likes: 0, liked: false }
-    await mutate({ feed: [entry, ...(data.feed || [])] })
+    await mutate({ feed: [entry, ...(data.feed || [])].slice(0, FEED_MAX) })
   }
 
   async function toggleLike(commentId) {
