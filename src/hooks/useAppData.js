@@ -1,5 +1,5 @@
 // Données de l'application : catalogue partagé + une fiche de bibliothèque par œuvre (modèle v2).
-//  - lecture : cache local + synchronisation par delta (src/data/library.js), catalogue chargé à la demande
+//  - lecture : cache local affiché tout de suite, puis synchronisation par delta (src/data/library.js), catalogue chargé à la demande
 //  - écriture : une écriture par document touché (src/data/writeV2.js) ; le document utilisateur ne garde que
 //    les réglages, le profil, le fil d'activité… (et une copie des avis personnels pour le fil d'amis)
 //  - rafraîchissement des fiches : toujours côté serveur (api/refresh-work), jamais par chaque navigateur
@@ -7,11 +7,12 @@ import { useEffect, useRef, useState } from 'react'
 import { doc, onSnapshot, setDoc, deleteField } from 'firebase/firestore'
 import { db } from '../firebase'
 import { createCache } from '../data/cache.js'
-import { syncLibrary, clearLibraryCache } from '../data/library.js'
+import { syncLibrary, cachedLibrary, clearLibraryCache } from '../data/library.js'
 import { loadCatalog } from '../data/catalog.js'
 import { assembleData, catalogIdsNeededAtStartup } from '../data/assemble.js'
 import { buildPlan, applyPlanToLibrary, commitPlan, isEmptyPlan } from '../data/writeV2.js'
 import { requestCatalogRefresh, requestCatalogCreation, REFRESHABLE_SOURCES, AUTO_REFRESH_MIN_AGE_MS } from '../data/refreshClient.js'
+import { deepEqual } from '../data/libraryDocs.js'
 import { clean } from '../lib/catalogUtils.js'
 import i18n from '../i18n/index.js'
 
@@ -23,6 +24,7 @@ const EMPTY_DATA = {
 }
 
 const CACHE_NAME = 'jilu-v3' // v3 : spéciaux d'animé passés en saison 0, les fiches en cache (jusqu'à 30 jours) sont à relire
+const mainKey = (uid) => `main:${uid}` // copie locale du document utilisateur
 const DAY = 24 * 60 * 60 * 1000
 const MONTH = 30 * DAY
 const RESYNC_AFTER_MS = 2 * 60 * 1000
@@ -36,16 +38,18 @@ const MANUAL_REFRESH_LIMIT = 100
 export async function clearLocalCaches(uid) {
   const cache = await createCache(CACHE_NAME)
   await clearLibraryCache(cache, uid)
+  await cache.delete(mainKey(uid))
 }
 
 export function useAppData(user) {
   const [data, setData] = useState(EMPTY_DATA)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(true)   // rien à afficher
+  const [synced, setSynced] = useState(false)    // le serveur a répondu (avant : affichage du cache local)
   const [error, setError] = useState(null)         // chargement impossible
   const [saveError, setSaveError] = useState(null) // dernière écriture refusée
   const dataRef = useRef(data)
   dataRef.current = data
-  const st = useRef({ cache: null, library: {}, catalog: {}, main: {}, loaded: { main: false, library: false }, lastSync: 0, writes: 0, pending: 0 })
+  const st = useRef({ cache: null, library: {}, catalog: {}, main: {}, loaded: { main: false, library: false }, fresh: { main: false, library: false }, lastSync: 0, writes: 0, pending: 0 })
   const uid = user?.uid
 
   function compute() {
@@ -62,10 +66,25 @@ export function useAppData(user) {
     setLoading(false)
   }
 
-  async function loadStartupCatalog(library) {
+  async function loadStartupCatalog(library, options) {
     const s = st.current
-    const { catalog } = await loadCatalog(db, catalogIdsNeededAtStartup(library), s.cache, { maxAgeMs: catalogTtl })
+    const { catalog } = await loadCatalog(db, catalogIdsNeededAtStartup(library), s.cache, { maxAgeMs: catalogTtl, ...options })
     s.catalog = { ...s.catalog, ...catalog }
+  }
+
+  // Une écriture demandée sur l'affichage du cache attend la réponse du serveur. `patch` (document utilisateur)
+  // réécrit des champs entiers : refusé si un autre appareil les a changés, sinon il effacerait ce changement.
+  async function whenSynced(patch = {}) {
+    const s = st.current
+    if (s.fresh.main && s.fresh.library) return
+    const shown = s.main
+    try {
+      await s.ready
+      if (Object.keys(patch).some((k) => !deepEqual(shown[k], s.main[k]))) throw new Error('changed-elsewhere')
+    } catch (e) {
+      setSaveError(e)
+      throw e
+    }
   }
 
   useEffect(() => {
@@ -73,11 +92,25 @@ export function useAppData(user) {
     const s = st.current
     let cancelled = false
     s.loaded = { main: false, library: false }
+    s.fresh = { main: false, library: false }
+    setSynced(false)
+    let ready, failed
+    s.ready = new Promise((resolve, reject) => { ready = resolve; failed = reject })
+    s.ready.catch(() => {}) // sans écriture en attente, l'échec est déjà signalé par `error`
+    const fail = (e) => { failed(e); setError(e); setLoading(false) }
+    const answered = (part) => {
+      s.loaded[part] = s.fresh[part] = true
+      rebuild()
+      if (s.fresh.main && s.fresh.library) { ready(); setSynced(true) }
+    }
+    const opening = createCache(CACHE_NAME)
 
     const userRef = doc(db, 'users', uid)
     const unsubMain = onSnapshot(
       userRef,
       (snap) => {
+        // Hors ligne, un document jamais lu est annoncé « absent » : ce n'est pas un compte vide
+        if (!snap.exists() && snap.metadata.fromCache) return fail(new Error('offline'))
         const raw = snap.exists() ? snap.data() : {}
         s.main = raw
         if (raw.profile && 'email' in raw.profile) {
@@ -86,27 +119,35 @@ export function useAppData(user) {
           s.main = { ...raw, profile }
           setDoc(userRef, { profile: { email: deleteField() } }, { merge: true }).catch(() => {})
         }
-        s.loaded.main = true
-        rebuild()
+        answered('main')
+        opening.then((cache) => cache.set(mainKey(uid), s.main)).catch(() => {})
       },
-      (err) => { setError(err); setLoading(false) },
+      fail,
     )
 
     ;(async () => {
       try {
-        s.cache = await createCache(CACHE_NAME)
+        s.cache = await opening
+        const [main, known] = await Promise.all([s.cache.get(mainKey(uid)), cachedLibrary(s.cache, uid)])
+        if (cancelled) return
+        if (main && known) {
+          s.library = known
+          await loadStartupCatalog(known, { cacheOnly: true })
+          if (cancelled) return
+          if (!s.loaded.main) s.main = main // la réponse du serveur a pu arriver avant
+          s.loaded = { main: true, library: true }
+          rebuild()
+        }
         const { library } = await syncLibrary(db, uid, s.cache, { purge: true })
         if (cancelled) return
         s.library = library
         await loadStartupCatalog(library) // œuvres en cours / à voir : calendrier et « à rattraper »
         if (cancelled) return
-        s.loaded.library = true
         s.lastSync = Date.now()
-        rebuild()
+        answered('library')
       } catch (e) {
         console.error('[data] chargement', e)
-        setError(e)
-        setLoading(false)
+        fail(e)
       }
     })()
 
@@ -126,7 +167,7 @@ export function useAppData(user) {
       } catch (e) { console.error('[data] resynchronisation', e) }
     }
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && s.cache && Date.now() - s.lastSync > RESYNC_AFTER_MS) resync()
+      if (document.visibilityState === 'visible' && s.fresh.library && Date.now() - s.lastSync > RESYNC_AFTER_MS) resync()
     }
     document.addEventListener('visibilitychange', onVisible)
 
@@ -240,6 +281,7 @@ export function useAppData(user) {
   // --- Écriture ---
   // Document utilisateur : réglages, profil, fil d'activité, copie des avis (lue par le fil d'amis)
   async function mutate(patch) {
+    if (user) await whenSynced(patch)
     setData({ ...dataRef.current, ...patch })
     if (!user) return
     try {
@@ -256,6 +298,7 @@ export function useAppData(user) {
   //   remove : [id] · mainPatch : à écrire en même temps dans le document utilisateur
   async function writeLibrary(ops, mainPatch) {
     if (!user) return
+    await whenSynced(mainPatch)
     const s = st.current
     const plan = buildPlan({ uid, library: s.library, ...ops })
     if (isEmptyPlan(plan)) return mainPatch && mutate(mainPatch)
@@ -305,7 +348,7 @@ export function useAppData(user) {
   }
 
   return {
-    data, loading, error, saveError, mutate, writeLibrary, syncAll,
+    data, loading, synced, error, saveError, mutate, writeLibrary, syncAll,
     // Données complètes (tous les épisodes chargés) pour l'export : indépendant du prochain rendu
     getFullData: async () => { await ensureAllCatalog(); return compute() },
     createCatalogDocs, ensureCatalog, ensureAllCatalog, ensureProgressCatalog, ensureWorkCatalog,

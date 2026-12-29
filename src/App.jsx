@@ -54,10 +54,10 @@ function getRouteCopy(t) {
   }
 }
 
-function DetailRoute({ data, workActions, currentUser, onOpenEpisode }) {
+function DetailRoute({ data, synced, workActions, currentUser, onOpenEpisode }) {
   const { workId } = useParams()
   const work = data.works[workId]
-  if (!work) return <Navigate to="/library" replace />
+  if (!work) return synced ? <Navigate to="/library" replace /> : <RouteFallback /> // peut-être ajoutée sur un autre appareil
   return (
     <DetailView
       work={work}
@@ -103,7 +103,7 @@ class ErrorBoundary extends Component {
 function Shell() {
   const { user, logout } = useAuth()
   const {
-    data, loading, error, saveError, mutate, writeLibrary, syncAll, getFullData, createCatalogDocs,
+    data, loading, synced, error, saveError, mutate, writeLibrary, syncAll, getFullData, createCatalogDocs,
     ensureAllCatalog, ensureProgressCatalog, ensureWorkCatalog, refreshWork, refreshStale, refreshAll,
   } = useAppData(user)
   const navigate = useNavigate()
@@ -169,7 +169,7 @@ function Shell() {
   // Comptes sans pseudo (inscription sans étape pseudo, anciens comptes) : on réserve un pseudo
   // neutre (membre_xxxxxx) une seule fois par appareil ; l'utilisateur peut le changer ensuite.
   useEffect(() => {
-    if (loading || !user) return
+    if (!synced || !user) return
     const flag = `handleChecked:${user.uid}`
     try { if (localStorage.getItem(flag)) return } catch { /* stockage indisponible : on vérifie à chaque fois */ }
     ensureHandle(user, data.profile?.handle).then((handle) => {
@@ -179,7 +179,7 @@ function Shell() {
       try { localStorage.setItem(flag, '1') } catch { /* ignoré */ }
     }).catch((e) => console.warn('[handle]', e))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une fois par compte, après le chargement (le résultat écrit lui-même data.profile)
-  }, [loading, user?.uid])
+  }, [synced, user?.uid])
 
   // Les épisodes viennent du catalogue partagé, chargés selon l'écran affiché
   useEffect(() => {
@@ -188,17 +188,17 @@ function Shell() {
     else if (pathname.startsWith('/stats') || pathname.startsWith('/profile') || pathname.startsWith('/account')) ensureAllCatalog()
     else if (pathname.startsWith('/library')) ensureProgressCatalog()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- les fonctions ensure* sont recréées à chaque rendu : les ajouter relancerait le chargement en boucle
-  }, [pathname, loading])
+  }, [pathname, loading, synced])
 
   // Rafraîchissement automatique : quelques œuvres en cours de diffusion par session, via le serveur
   // (qui ne rappelle les API que si la fiche partagée date de plus de 24 h)
   const autoRefreshDone = useRef(false)
   useEffect(() => {
-    if (loading || autoRefreshDone.current) return
+    if (!synced || autoRefreshDone.current) return
     autoRefreshDone.current = true
     refreshStale().catch((e) => console.warn('[auto-refresh]', e))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule fois par session (garde autoRefreshDone)
-  }, [loading])
+  }, [synced])
 
   function handleChangeLanguage(lang) {
     i18n.changeLanguage(lang)
@@ -353,6 +353,7 @@ function Shell() {
             <Route path="/work/:workId" element={
               <DetailRoute
                 data={data}
+                synced={synced}
                 workActions={workActions}
                 currentUser={currentUser}
                 onOpenEpisode={(w, s, e) => setEpisodeModal({ workId: w.id, sNum: s.n, eNum: e.n })}

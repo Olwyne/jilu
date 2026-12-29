@@ -7,8 +7,9 @@ const IN_LIMIT = 30
 const key = (id) => `cat:${id}`
 
 // ids : ids de catalogue à charger · force : ids à relire même si le cache est récent
+// cacheOnly : ce que l'appareil connaît déjà, même périmé, sans réseau
 // maxAgeMs : durée de validité du cache, nombre ou fonction (fiche) => durée (ex. courte pour une série en diffusion)
-export async function loadCatalog(db, ids, cache, { now = Date.now(), maxAgeMs = CATALOG_MAX_AGE_MS, force = [] } = {}) {
+export async function loadCatalog(db, ids, cache, { now = Date.now(), maxAgeMs = CATALOG_MAX_AGE_MS, force = [], cacheOnly = false } = {}) {
   const unique = [...new Set(ids)]
   const forced = new Set(force)
   const result = {}
@@ -25,6 +26,8 @@ export async function loadCatalog(db, ids, cache, { now = Date.now(), maxAgeMs =
     const fresh = entry?.doc && now - entry.at < ttl
     if (!fresh || forced.has(id)) toFetch.push(id)
   })
+
+  if (cacheOnly) return { catalog: result, fetched: 0 }
 
   let fetched = 0
   const chunks = []

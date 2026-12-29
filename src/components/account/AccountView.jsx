@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Modal from '../ui/Modal'
 import emailjs from '@emailjs/browser'
-import { doc, getDoc, setDoc, getDocs, writeBatch, collection, query, where, documentId } from 'firebase/firestore'
-import { getTodayKey } from '../../lib/quizQuestions'
+import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { deleteUserData } from '../../data/deleteUserData.js'
+import { clearLocalCaches } from '../../hooks/useAppData'
 import { db } from '../../firebase'
 import { useAuth } from '../../contexts/AuthContext'
 import { initials } from '../../lib/domain'
@@ -200,38 +201,9 @@ export default function AccountView({ profile, settings, onToggleSetting, onSave
     if (!user) return
     setDeleteStatus('loading')
     try {
-      const uid = user.uid
       await deleteAccount(deletePassword, async () => {
-        const deleteAll = async (docs) => {
-          for (let i = 0; i < docs.length; i += 499) {
-            const batch = writeBatch(db)
-            docs.slice(i, i + 499).forEach((d) => batch.delete(d.ref))
-            await batch.commit()
-          }
-        }
-        for (const name of ['works', 'watched', 'library', 'migrations']) {
-          await deleteAll((await getDocs(collection(db, 'users', uid, name))).docs)
-        }
-        await deleteAll((await getDocs(query(collection(db, 'reviews'), where('userId', '==', uid)))).docs)
-        // Fiches locales du catalogue (œuvres importées sans correspondance) : publiques, et l'uid est dans leur id
-        await deleteAll((await getDocs(query(collection(db, 'catalog'), where(documentId(), '>=', `local-${uid}-`), where(documentId(), '<', `local-${uid}-`)))).docs)
-        // Scores du quiz : un document par jour joué, sous quiz/{jour}. Sans liste des jours joués, on efface
-        // chaque jour depuis la création du compte (± 1 jour : fuseaux horaires) ; effacer un score absent est sans effet.
-        const quizScores = []
-        const day = new Date(user.metadata?.creationTime || Date.now())
-        day.setDate(day.getDate() - 1)
-        const lastDay = Date.now() + 24 * 60 * 60 * 1000
-        for (; day.getTime() <= lastDay; day.setDate(day.getDate() + 1)) {
-          quizScores.push({ ref: doc(db, 'quiz', getTodayKey(day), 'scores', uid) })
-        }
-        await deleteAll(quizScores)
-        const handle = (profile?.handle || '').toLowerCase()
-        const last = writeBatch(db)
-        if (handle) last.delete(doc(db, 'pseudos', handle))
-        last.delete(doc(db, 'follows', uid))
-        last.delete(doc(db, 'quotas', uid))
-        last.delete(doc(db, 'users', uid))
-        await last.commit()
+        await deleteUserData(db, user, profile?.handle)
+        await clearLocalCaches(user.uid).catch(() => {}) // cache indisponible : ne bloque pas la suppression
       })
     } catch (e) {
       const wrongPw = e?.code === 'auth/wrong-password' || e?.code === 'auth/invalid-credential'
