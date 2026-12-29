@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
 import { RUNTIME, STATUS, formatWatchTime, seasonLabel } from '../../lib/domain'
@@ -6,6 +7,7 @@ import AchievementsGrid from '../ui/AchievementsGrid'
 import GoalsSection from './GoalsSection'
 import { pressable } from '../../lib/a11y'
 import Card from '../ui/Card'
+import rewindStyles from '../rewind/Rewind.module.css'
 
 const CAT_COLORS = { series: 'var(--color-blue)', films: 'var(--color-pink)', animes: 'var(--color-accent)', mangas: 'var(--color-orange)', livres: 'var(--color-green)', jeux: 'var(--color-gold)', musique: 'var(--color-muted)' }
 const HEAT = ['var(--color-border)', 'var(--heat-1)', 'var(--heat-2)', 'var(--heat-3)', 'var(--heat-4)']
@@ -109,6 +111,10 @@ export default function StatsView({ works, watched, ratings, onOpenWork, isMobil
 
   return (
     <div>
+      <Link to="/rewind" className={rewindStyles.entry}>
+        <span className={rewindStyles.entryTitle}>{t('route.rewind.title')}</span>
+        <span className={rewindStyles.muted}>{t('rewind.entry')}</span>
+      </Link>
       {/* Chiffre principal d'abord (le temps passé), puis les quatre repères, puis les compteurs par catégorie dans une seule carte :
           onze cartes identiques ne disaient pas laquelle compte */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginBottom: 14 }}>

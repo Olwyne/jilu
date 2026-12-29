@@ -1,0 +1,31 @@
+.page { display: flex; flex-direction: column; gap: 18px; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.message { color: var(--color-muted); font-size: 15px; line-height: 1.6; max-width: 60ch; }
+.muted { margin: 0; color: var(--color-muted); font-size: 13px; line-height: 1.5; }
+.error { margin: 0; color: var(--color-danger-text); font-size: 14px; }
+.heading { margin: 0 0 14px; font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 26px 48px; }
+.heroValue { font-family: var(--font-display); font-weight: 800; font-size: clamp(48px, 9vw, 80px); line-height: 1.05; letter-spacing: -.02em; color: var(--color-accent); }
+.figures { flex: 1 1 260px; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 18px; margin: 0; }
+.figure { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.value { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; margin: 18px 0 0; padding: 0; list-style: none; }
+.month { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.track { display: flex; align-items: flex-end; height: 120px; }
+.bar, .barPeak { display: block; width: 100%; min-height: 2px; border-radius: 6px 6px 0 0; background: var(--heat-2); }
+.barPeak { background: var(--color-accent); }
+.monthLabel { color: var(--color-muted); font-size: 12px; }
+
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 18px; }
+.works { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.work { display: flex; align-items: center; gap: 12px; padding: 6px; margin: 0 -6px; border-radius: 12px; color: inherit; text-decoration: none; transition: background var(--motion-fast) var(--ease-out); }
+.work:hover { background: var(--color-surface-row); }
+.workText { display: flex; flex-direction: column; min-width: 0; }
+.workTitle { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.genres { margin: 0; font-size: 15px; line-height: 1.6; }
+
+.entry { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; padding: 16px 20px; border: 1px solid var(--color-accent-soft-border); border-radius: 16px; background: var(--color-accent-soft); color: var(--color-text); text-decoration: none; transition: border-color var(--motion-fast) var(--ease-out); }
+.entry:hover { border-color: var(--color-accent); }
+.entryTitle { font-family: var(--font-display); font-weight: 700; font-size: 18px; }
