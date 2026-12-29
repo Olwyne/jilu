@@ -17,6 +17,17 @@ describe('StatsView', () => {
     expect(screen.getByText('Films')).toBeInTheDocument()
   })
 
+  it('les revisionnages ajoutent des heures, pas des épisodes ni des films', () => {
+    const works = {
+      f: { id: 'f', title: 'F', category: 'films', status: 'termine', seasons: null },
+      s: { id: 's', title: 'S', category: 'series', status: 'en_cours', seasons: [{ n: 1, episodes: [{ n: 1, air: 1 }] }] },
+    }
+    render(<StatsView works={works} watched={{ 's-1-1': 1 }} rewatch={{ f: { w: [2] }, s: { '1-1': [2, 3] } }} ratings={{}} onOpenWork={() => {}} />, { wrapper: MemoryRouter })
+    expect(screen.getByText('6 hours 15 minutes')).toBeInTheDocument() // 2 × 120 + 3 × 45
+    expect(screen.getByText('episodes seen').previousSibling).toHaveTextContent('1')
+    expect(screen.getByText('movies seen').previousSibling).toHaveTextContent('1')
+  })
+
   it('sans aucune note, « Les mieux notés » dit comment le remplir', () => {
     const works = { w1: { id: 'w1', title: 'Film X', category: 'films', status: 'termine', seasons: null, genre: 'Action', year: 2023 } }
     render(<StatsView works={works} watched={{}} ratings={{}} onOpenWork={() => {}} />, { wrapper: MemoryRouter })

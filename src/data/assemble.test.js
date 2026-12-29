@@ -58,6 +58,14 @@ describe('assembleData : aller-retour ancien modèle → v2 → reconstitué', (
   })
 })
 
+describe('assembleData : revisionnages', () => {
+  it('donne ceux des œuvres affichées, rien pour les autres', () => {
+    const lib = (id, extra) => ({ id, catalogId: id, title: id, category: 'films', status: 'termine', ...extra })
+    const library = { a: lib('a', { rewatch: { w: [5] } }), b: lib('b'), c: lib('c', { deleted: true, rewatch: { w: [5] } }) }
+    expect(assembleData({ library }).rewatch).toEqual({ a: { w: [5] } })
+  })
+})
+
 describe('assembleData : cas limites', () => {
   const { catalog, library } = buildLibraryDocs(v1)
 
@@ -75,7 +83,7 @@ describe('assembleData : cas limites', () => {
   })
 
   it('une bibliothèque vide donne des structures vides', () => {
-    expect(assembleData({})).toEqual({ works: {}, watched: {}, ratings: {}, favorites: {}, games: {}, reviews: [] })
+    expect(assembleData({})).toEqual({ works: {}, watched: {}, ratings: {}, favorites: {}, games: {}, rewatch: {}, reviews: [] })
   })
 
   it('désigne le catalogue à charger dès le démarrage : œuvres en cours ou à voir seulement', () => {

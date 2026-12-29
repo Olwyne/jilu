@@ -8,6 +8,7 @@ import Button from '../ui/Button'
 import IconButton from '../ui/IconButton'
 import StarRating from '../ui/StarRating'
 import ListenLinks from '../detail/ListenLinks'
+import RewatchControl from '../detail/Rewatch'
 
 function fmtDate(ts) {
   if (!ts || ts === Infinity) return null
@@ -18,7 +19,7 @@ function fmtDate(ts) {
 // L'éditeur de texte (Tiptap) pèse plus que le reste de la page : chargé après
 const ReviewFeed = lazy(() => import('../detail/ReviewFeed'))
 
-export default function EpisodeModal({ work, sNum, eNum, ratings, actions, watched, currentUser, onClose }) {
+export default function EpisodeModal({ work, sNum, eNum, ratings, actions, watched, rewatch, currentUser, onClose }) {
   const { t, i18n } = useTranslation()
   const season = work.seasons.find((s) => s.n === sNum)
   const ep = season.episodes.find((e) => e.n === eNum)
@@ -76,6 +77,13 @@ export default function EpisodeModal({ work, sNum, eNum, ratings, actions, watch
           <span style={{ fontSize: 13, color: 'var(--color-muted-2)', fontWeight: 600 }}>{t('detail.myRating')}</span>
           <StarRating value={myRating} onChange={handleStarClick} label={t('detail.myRating')} size="lg" />
         </div>
+
+        {isWatched && actions.addRewatch && (
+          <div style={{ padding: '14px 26px', borderBottom: '1px solid var(--color-border)' }}>
+            <RewatchControl category={work.category} keys={[`${sNum}-${eNum}`]} rewatch={rewatch} firstDate={watched[key]}
+              onAdd={() => actions.addRewatch(work.id, [`${sNum}-${eNum}`])} onUndo={() => actions.undoRewatch(work.id, [`${sNum}-${eNum}`])} />
+          </div>
+        )}
 
         {/* Avis + feed — avec spoiler gate */}
         <div style={{ position: 'relative' }}>

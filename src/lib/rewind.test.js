@@ -49,6 +49,16 @@ describe('buildRewind', () => {
     expect(buildRewind({ works, watched }, 2025).finished).toEqual({})
   })
 
+  it('revisionnages : du temps et des épisodes, jamais une œuvre terminée de plus', () => {
+    const works = byId(work('s', 'series', { status: 'termine', finishedAt: at(2025, 1, 2) }), film('f', { finishedAt: at(2025, 1, 3) }), film('retire', { status: 'a_voir' }))
+    const watched = { 's-1-1': at(2025, 1, 2) }
+    const rewatch = { s: { '1-1': [at(2026, 2, 1)], '1-9': [at(2026, 2, 1)] }, f: { w: [at(2026, 2, 2)] }, retire: { w: [at(2026, 2, 3)] } }
+    const r = buildRewind({ works, watched, rewatch, ratings: { 'w:f': 5 } }, 2026)
+    expect(r).toMatchObject({ minutes: 45 + 120, episodes: 1, finished: {}, bestStreak: 2, empty: false, topRated: [{ id: 'f', rating: 5 }] })
+    expect(buildRewind({ works, watched, rewatch }, 2025)).toMatchObject({ minutes: 45 + 120, episodes: 1, finished: { series: 1, films: 1 } })
+    expect(rewindYears({ works, watched, rewatch })).toEqual([2026, 2025])
+  })
+
   it('année vide', () => {
     expect(buildRewind({ works: {}, watched: {} }, 2026)).toMatchObject({ empty: true, recordMonth: null, bestStreak: 0, minutes: 0 })
   })

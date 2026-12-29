@@ -13,25 +13,29 @@ const dayOf = (ts) => { const d = new Date(ts); return Date.UTC(d.getFullYear(),
 
 // Tout ce qui est daté : épisodes vus, et œuvres sans épisodes terminées (film, livre, jeu).
 // finishes : { id: date de fin } des œuvres terminées, y compris les séries
-function collect({ works, watched }) {
+function collect({ works, watched, rewatch = {} }) {
   const events = []
   const finishes = {}
   for (const w of Object.values(works)) {
     let last = 0
     for (const s of w.seasons || []) {
       for (const e of s.episodes) {
-        const ts = watched[`${w.id}-${s.n}-${e.n}`]
-        if (!isDate(ts)) continue
-        events.push({ id: w.id, ts, unit: UNIT[w.category], minutes: RUNTIME[w.category] || 0, weight: RUNTIME[w.category] || CHAPTER_MINUTES })
-        last = Math.max(last, ts)
+        const first = watched[`${w.id}-${s.n}-${e.n}`]
+        if (!first) continue
+        for (const ts of [first, ...(rewatch[w.id]?.[`${s.n}-${e.n}`] || [])]) {
+          if (isDate(ts)) events.push({ id: w.id, ts, unit: UNIT[w.category], minutes: RUNTIME[w.category] || 0, weight: RUNTIME[w.category] || CHAPTER_MINUTES })
+        }
+        if (isDate(first)) last = Math.max(last, first)
       }
     }
     if (w.status !== 'termine') continue
+    const whole = (ts) => events.push({ id: w.id, ts, minutes: RUNTIME[w.category] || 0, weight: RUNTIME[w.category] || 0 })
+    if (!w.seasons?.length) (rewatch[w.id]?.w || []).forEach(whole) // revu : du temps, pas une œuvre terminée de plus
     // Séries importées : pas de date de fin, le dernier épisode vu la donne
     const end = isDate(w.finishedAt) ? w.finishedAt : last
     if (!end) continue
     finishes[w.id] = end
-    if (!w.seasons?.length) events.push({ id: w.id, ts: end, minutes: RUNTIME[w.category] || 0, weight: RUNTIME[w.category] || 0 })
+    if (!w.seasons?.length) whole(end)
   }
   return { events, finishes }
 }
@@ -49,8 +53,8 @@ export function defaultYear(years, now = new Date()) {
 const increment = (counts, key, by = 1) => { counts[key] = (counts[key] || 0) + by }
 const ranked = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1])
 
-export function buildRewind({ works, watched, ratings = {} }, year) {
-  const { events, finishes } = collect({ works, watched })
+export function buildRewind({ works, watched, rewatch, ratings = {} }, year) {
+  const { events, finishes } = collect({ works, watched, rewatch })
 
   // Plus de 24 h de contenu dans la même minute : « Tout marquer » ou import sans dates, pas un visionnage
   const load = {}
@@ -62,18 +66,19 @@ export function buildRewind({ works, watched, ratings = {} }, year) {
   const days = new Set()
   const weight = {}
   const count = {}
+  const active = new Set()
   let skipped = 0
   for (const e of events) {
     if (yearOf(e.ts) !== year) continue
     if (isBulk(e.ts)) { skipped++; continue }
     totals.minutes += e.minutes
+    active.add(e.id)
     if (e.unit) { totals[e.unit]++; increment(weight, e.id, e.weight); increment(count, e.id) }
     months[new Date(e.ts).getMonth()]++
     days.add(dayOf(e.ts))
   }
 
   const finished = {}
-  const active = new Set(Object.keys(count))
   for (const [id, ts] of Object.entries(finishes)) {
     if (yearOf(ts) !== year || isBulk(ts)) continue
     increment(finished, works[id].category)

@@ -5,6 +5,7 @@ import { pressable } from '../../lib/a11y'
 import { seasonLabel } from '../../lib/domain'
 import Card from '../ui/Card'
 import ListenLinks from './ListenLinks'
+import RewatchControl, { TimesBadge } from './Rewatch'
 
 function fmtFull(ts) {
   return new Date(ts).toLocaleDateString(i18n.language, { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -19,7 +20,7 @@ function epLabel(work, season, ep, t) {
   return ep.title && !/^Épisode /.test(ep.title) ? `${base} · ${ep.title}` : base
 }
 
-export default function SeasonList({ work, watched, onToggleEpisode, onMarkSeason, onOpenEpisode }) {
+export default function SeasonList({ work, watched, rewatch, onToggleEpisode, onMarkSeason, onOpenEpisode, onAddRewatch, onUndoRewatch }) {
   const { t } = useTranslation()
   const now = Date.now()
   const firstUnwatched = work.seasons.find((s) => s.episodes.some((e) => e.air > 0 && e.air <= now && !watched[`${work.id}-${s.n}-${e.n}`]))
@@ -37,6 +38,8 @@ export default function SeasonList({ work, watched, onToggleEpisode, onMarkSeaso
       {work.seasons.map((s) => {
         const aired = s.episodes.filter((e) => e.air > 0 && e.air <= now)
         const done = aired.filter((e) => watched[`${work.id}-${s.n}-${e.n}`]).length
+        const allDone = aired.length > 0 && done === aired.length
+        const airedKeys = aired.map((e) => `${s.n}-${e.n}`)
         const isOpen = expanded.has(s.n)
         return (
           <Card key={s.n} dense strong clip>
@@ -45,17 +48,24 @@ export default function SeasonList({ work, watched, onToggleEpisode, onMarkSeaso
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>{s.name || t('season.default', { n: s.n })}</span>
                 {s.release && <span style={{ fontSize: 12, color: 'var(--color-muted-2)' }}>{fmtFull(s.release)}</span>}
                 <span style={{ fontSize: 13, color: 'var(--color-muted)' }}>{t('season.seen', { done, total: s.episodes.length })}</span>
+                {allDone && <TimesBadge rewatch={rewatch} keys={airedKeys} />}
               </div>
               <div
-                {...pressable(() => { if (aired.length > 0 && done === aired.length && !window.confirm(t('season.confirmUnmark'))) return; onMarkSeason(work.id, s.n) })}
+                {...pressable(() => { if (allDone && !window.confirm(t('season.confirmUnmark'))) return; onMarkSeason(work.id, s.n) })}
                 style={{ flexShrink: 0, fontSize: 12.5, color: 'var(--color-accent)', fontWeight: 600, padding: '5px 10px', borderRadius: 8, cursor: 'pointer' }}
               >
-                {aired.length > 0 && done === aired.length ? t('season.unmarkAll') : t('season.markAll')}
+                {allDone ? t('season.unmarkAll') : t('season.markAll')}
               </div>
             </div>
             {isOpen && (
               <div>
                 {work.category === 'musique' && <div style={{ padding: '0 20px 12px' }}><ListenLinks work={work} album={s} /></div>}
+                {allDone && onAddRewatch && (
+                  <div style={{ padding: '0 20px 14px' }}>
+                    <RewatchControl category={work.category} keys={airedKeys} rewatch={rewatch} firstDate={watched[`${work.id}-${airedKeys[0]}`]}
+                      onAdd={() => onAddRewatch(work.id, airedKeys)} onUndo={() => onUndoRewatch(work.id, airedKeys)} />
+                  </div>
+                )}
                 {s.episodes.map((e) => {
                   const key = `${work.id}-${s.n}-${e.n}`
                   const isWatched = !!watched[key]
@@ -72,6 +82,7 @@ export default function SeasonList({ work, watched, onToggleEpisode, onMarkSeaso
                         <span style={{ fontWeight: 600, fontSize: 14.5, textDecoration: isWatched ? 'line-through' : 'none', color: isWatched ? 'var(--color-muted)' : (aired2 ? 'inherit' : 'var(--color-muted)') }}>{epLabel(work, s, e, t)}</span>
                         {e.air > 1000 && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--color-muted)', fontWeight: 500 }}>{fmtFull(e.air)}</span>}
                       </div>
+                      {isWatched && <TimesBadge rewatch={rewatch} keys={[`${s.n}-${e.n}`]} />}
                       {aired2
                         ? <div {...pressable(() => onOpenEpisode(work, s, e), { label: epLabel(work, s, e, t) })} style={{ width: 28, height: 28, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: aired2 ? 'var(--color-muted)' : 'transparent', fontSize: 20, lineHeight: 1 }}>›</div>
                         : <div aria-hidden="true" style={{ width: 28, height: 28, flexShrink: 0 }} />}
