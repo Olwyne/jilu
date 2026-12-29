@@ -1,5 +1,8 @@
 export const DAY = 86400000
 
+// Durées moyennes en minutes : les sources ne donnent pas toujours la vraie
+export const RUNTIME = { musique: 4, animes: 24, series: 45, films: 120 }
+
 // Theme variables, not hex: each theme supplies values that pass AA for text on its own background.
 export const STATUS = {
   a_voir: { label: 'À voir', color: 'var(--color-accent)' },

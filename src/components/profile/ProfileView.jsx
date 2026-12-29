@@ -2,13 +2,12 @@ import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
-import { initials, relText, formatWatchTime, seasonLabel } from '../../lib/domain'
+import { RUNTIME, initials, relText, formatWatchTime, seasonLabel } from '../../lib/domain'
 import AchievementsGrid from '../ui/AchievementsGrid'
 import { pressable } from '../../lib/a11y'
 import IconButton from '../ui/IconButton'
 import Card from '../ui/Card'
 
-const RUNTIME = { musique: 4, animes: 24, series: 45, films: 120 }
 
 export default function ProfileView({ data, onOpenWork, onToggleLike, onDelete, readOnly, isMobile }) {
   const { t, i18n } = useTranslation()
