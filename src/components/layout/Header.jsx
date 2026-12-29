@@ -4,7 +4,7 @@ import BrandMark from '../ui/BrandMark'
 import IconButton from '../ui/IconButton'
 
 export default function Header({
-  title, subtitle, showBack, onBack, onOpenSearch, onOpenAccount, isMobile, avatarInitials
+  title, subtitle, showBack, onBack, onOpenSearch, isMobile
 }) {
   const { t } = useTranslation()
   return (
@@ -28,9 +28,6 @@ export default function Header({
           <path d="M21 21l-4.3-4.3" />
         </svg>
       </IconButton>
-      {avatarInitials && (
-        <IconButton round brand label={t('header.account')} onClick={onOpenAccount}>{avatarInitials}</IconButton>
-      )}
     </header>
   )
 }

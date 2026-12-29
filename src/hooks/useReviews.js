@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   collection, query, where, onSnapshot,
-  addDoc, deleteDoc, doc, setDoc
+  addDoc, deleteDoc, doc
 } from 'firebase/firestore'
 import { db } from '../firebase'
 
@@ -38,25 +38,10 @@ export function useReviews(workId, currentUser) {
     })
   }
 
-  async function upsertReview({ sNum = null, eNum = null, text = '', rating = null }) {
-    if (!currentUser?.uid) return
-    const id = [workId, sNum, eNum, currentUser.uid].filter((x) => x != null).join('-')
-    await setDoc(doc(db, 'reviews', id), {
-      workId,
-      sNum,
-      eNum,
-      userId: currentUser.uid,
-      handle: currentUser.handle || 'Anonyme',
-      text: text?.trim() || '',
-      rating,
-      ts: Date.now()
-    })
-  }
-
   async function deleteReview(reviewId) {
     if (!currentUser?.uid) return
     await deleteDoc(doc(db, 'reviews', reviewId))
   }
 
-  return { episodeReviews, workReviews, addReview, upsertReview, deleteReview }
+  return { episodeReviews, workReviews, addReview, deleteReview }
 }

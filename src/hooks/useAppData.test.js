@@ -123,6 +123,30 @@ describe('useAppData : écriture', () => {
     expect(mods.commitPlan.mock.calls[1][2].patches.a).toMatchObject({ watchedCount: 1 }) // repart de l'état enregistré
   })
 
+  it('écriture refusée : une autre action réussie entre-temps reste à l’écran', async () => {
+    const { result } = await mount()
+    let refuse
+    mods.commitPlan.mockImplementationOnce(() => new Promise((_, reject) => { refuse = reject }))
+    let first
+    act(() => { first = result.current.writeLibrary({ set: { a: { favorite: true } } }).catch(() => {}) })
+    await act(async () => { await result.current.writeLibrary({ set: { z: { favorite: true } } }) })
+    await act(async () => { refuse(new Error('quota')); await first })
+    expect(result.current.data.favorites).toEqual({ z: true })
+  })
+
+  it('synchronisation en cours : elle n’efface pas une action faite pendant ce temps', async () => {
+    const { result } = await mount()
+    let reply
+    mods.syncLibrary.mockImplementationOnce(() => new Promise((r) => { reply = r }))
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10 * 60 * 1000)
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    later.mockRestore()
+    expect(mods.syncLibrary).toHaveBeenCalledTimes(2)
+    await act(async () => { await result.current.writeLibrary({ set: { a: { favorite: true } } }) })
+    await act(async () => { reply({ library: { a: lib('a') }, fetched: 0 }) })
+    expect(result.current.data.favorites).toEqual({ a: true })
+  })
+
   it('document utilisateur refusé après une bibliothèque enregistrée : la bibliothèque reste à jour', async () => {
     const { result } = await mount()
     firestore.setDoc.mockRejectedValueOnce(new Error('denied'))

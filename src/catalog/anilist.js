@@ -7,9 +7,11 @@ const MIN_INTERVAL = 800
 let lastGqlCall = 0
 
 async function gql(query, variables, attempt = 0) {
-  const wait = Math.max(0, lastGqlCall + MIN_INTERVAL - Date.now())
+  // Créneau réservé avant d'attendre : des appels simultanés partent l'un après l'autre
+  const at = Math.max(Date.now(), lastGqlCall + MIN_INTERVAL)
+  const wait = at - Date.now()
+  lastGqlCall = at
   if (wait > 0) await new Promise((r) => setTimeout(r, wait))
-  lastGqlCall = Date.now()
 
   const res = await http(ENDPOINT, {
     method: 'POST',

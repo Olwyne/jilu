@@ -11,7 +11,8 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow read, write: if isOwner(uid);
-      allow read: if resource.data.settings.publicProfile == true;
+      // get, pas read : un profil public s'ouvre par son lien, on ne peut pas lister tous les profils
+      allow get: if resource.data.settings.publicProfile == true;
 
       // Ancien modèle (v1) et marqueurs de migration : plus utilisés, encore en base.
       // Seul leur propriétaire peut les lire et les effacer (suppression de compte).
@@ -65,14 +66,17 @@ service cloud.firestore {
           && d.handle is string && d.handle.size() <= 20
           && (d.handle == 'Anonyme'
               || get(/databases/$(database)/documents/pseudos/$(d.handle.lower())).data.uid == request.auth.uid)
+          && (d.get('sNum', null) == null || d.sNum is int)
+          && (d.get('eNum', null) == null || d.eNum is int)
           && d.ts is number;
       }
 
       allow read: if signedIn();
-      allow create: if signedIn() && validReview(request.resource.data);
+      allow create: if signedIn() && validReview(request.resource.data)
+        && request.resource.data.keys().hasOnly(['workId', 'sNum', 'eNum', 'userId', 'handle', 'text', 'rating', 'ts']);
       allow update: if signedIn()
         && resource.data.userId == request.auth.uid
-        && request.resource.data.workId == resource.data.workId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['handle', 'text', 'rating', 'ts'])
         && validReview(request.resource.data);
       allow delete: if signedIn() && resource.data.userId == request.auth.uid;
     }
@@ -83,13 +87,18 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if isOwner(userId)
         && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['handle', 'answer', 'correct', 'timeMs', 'ts'])
+        && request.resource.data.ts is number
         && request.resource.data.answer is int
         && request.resource.data.answer >= 0 && request.resource.data.answer <= 3
         && request.resource.data.correct is bool
         && request.resource.data.timeMs is number
         && request.resource.data.timeMs >= 300
         && request.resource.data.handle is string
-        && request.resource.data.handle.size() <= 40;
+        && request.resource.data.handle.size() <= 40
+        // Son uid (compte sans pseudo) ou son propre pseudo, jamais celui d'un autre
+        && (request.resource.data.handle == userId
+            || get(/databases/$(database)/documents/pseudos/$(request.resource.data.handle.lower())).data.uid == userId);
       allow delete: if isOwner(userId);
     }
 

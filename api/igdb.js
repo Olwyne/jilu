@@ -23,7 +23,7 @@ let cached = { token: null, expiresAt: 0 }
 async function twitchToken() {
   if (cached.token && Date.now() < cached.expiresAt - 60_000) return cached.token
   const qs = new URLSearchParams({ client_id: process.env.TWITCH_CLIENT_ID, client_secret: process.env.TWITCH_CLIENT_SECRET, grant_type: 'client_credentials' })
-  const res = await fetch(`https://id.twitch.tv/oauth2/token?${qs}`, { method: 'POST' })
+  const res = await fetch(`https://id.twitch.tv/oauth2/token?${qs}`, { method: 'POST', signal: AbortSignal.timeout(10_000) })
   if (!res.ok) throw new Error(`twitch token: ${res.status}`)
   const json = await res.json()
   cached = { token: json.access_token, expiresAt: Date.now() + json.expires_in * 1000 }

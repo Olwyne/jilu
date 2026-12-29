@@ -34,7 +34,7 @@ export default function SearchModal({ works, onAdd, onClose, onNavigate }) {
   const [trending, setTrending] = useState([])
 
   useEffect(() => {
-    if (query.trim().length < 2) { setResults([]); return }
+    if (query.trim().length < 2) { setResults([]); setLoading(false); return }
     let cancelled = false
     const t = setTimeout(async () => {
       setLoading(true)

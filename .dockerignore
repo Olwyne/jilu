@@ -8,3 +8,4 @@ dist
 .DS_Store
 *.zip
 firestore-debug.log
+*firebase-adminsdk*.json

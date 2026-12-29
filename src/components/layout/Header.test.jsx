@@ -12,9 +12,7 @@ describe('Header', () => {
         showBack={false}
         onBack={() => {}}
         onOpenSearch={() => {}}
-        onOpenAccount={() => {}}
         isMobile={false}
-        avatarInitials="AM"
       />
     )
     expect(screen.getByText('Ma bibliothèque')).toBeTruthy()
@@ -29,9 +27,7 @@ describe('Header', () => {
         showBack={false}
         onBack={() => {}}
         onOpenSearch={() => {}}
-        onOpenAccount={() => {}}
         isMobile={false}
-        avatarInitials="AM"
       />
     )
     expect(screen.queryByText('‹ Back')).toBeNull()
@@ -46,30 +42,10 @@ describe('Header', () => {
         showBack={true}
         onBack={onBack}
         onOpenSearch={() => {}}
-        onOpenAccount={() => {}}
         isMobile={false}
-        avatarInitials="AM"
       />
     )
     await userEvent.click(screen.getByText('‹ Back'))
     expect(onBack).toHaveBeenCalled()
-  })
-
-  it('calls onOpenAccount when the avatar is clicked', async () => {
-    const onOpenAccount = vi.fn()
-    render(
-      <Header
-        title="Ma bibliothèque"
-        subtitle=""
-        showBack={false}
-        onBack={() => {}}
-        onOpenSearch={() => {}}
-        onOpenAccount={onOpenAccount}
-        isMobile={false}
-        avatarInitials="AM"
-      />
-    )
-    await userEvent.click(screen.getByText('AM'))
-    expect(onOpenAccount).toHaveBeenCalled()
   })
 })

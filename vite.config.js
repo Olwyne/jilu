@@ -3,6 +3,10 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Fichiers que le serveur de dev refuse de servir. Remplace la liste par défaut de Vite (reprise ici) :
+// sans ces ajouts, la clé du compte de service et les exports personnels seraient lisibles par qui atteint le port.
+export const FS_DENY = ['.env', '.env.*', '*.{crt,pem,key,p12,pfx,cer,der}', '.npmrc', '.yarnrc.yml', '**/.git/**', '*firebase-adminsdk*', '*.zip', '*.log']
+
 // Dev : sert les fonctions Vercel de api/ telles quelles (mêmes listes blanches, même code qu'en prod).
 // Adaptateur minimal vers l'API req/res de Vercel : req.query, req.body (texte brut), res.status().json().
 function vercelApiPlugin() {
@@ -45,6 +49,8 @@ export default defineConfig(({ mode }) => {
       injectRegister: 'auto',
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,webp,woff2}'],
+        // Inutiles hors ligne ou rarement utilisés : téléchargés seulement à l'usage
+        globIgnores: ['og-image.jpg', 'assets/{library,crop}-*.webp', 'assets/jszip*.js', 'assets/*-vietnamese-*.woff2'],
         // Les affiches sont téléchargées par le service worker : leurs hôtes doivent figurer dans connect-src (vercel.json)
         runtimeCaching: [
           {
@@ -119,6 +125,7 @@ export default defineConfig(({ mode }) => {
   server: {
     port: process.env.PORT ? parseInt(process.env.PORT) : 5173,
     allowedHosts: ['jilu.localhost', 'localhost'],
+    fs: { deny: FS_DENY },
   },
   test: {
     environment: 'jsdom',
