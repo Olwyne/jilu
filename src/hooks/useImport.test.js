@@ -112,7 +112,7 @@ describe('les deux imports TV Time, du fichier à l’écriture', () => {
     expect(Object.keys(ops.add).sort()).toEqual(['tmdb-movie-3', 'tmdb-tv-1', 'tmdb-tv-2'])
     expect(ops.add['tmdb-tv-1']).toMatchObject({ source: 'tmdb', sourceId: 1, tmdbId: '1', title: 'Série FR', category: 'series', genre: 'Drame', year: 2010, status: 'en_cours', overview: 'o', poster: 'https://image.tmdb.org/t/p/w300/p.jpg' })
     expect(ops.add['tmdb-tv-2']).toMatchObject({ category: 'animes', year: 0, poster: null })
-    expect(ops.add['tmdb-movie-3']).toMatchObject({ sourceId: 3, tmdbId: 'm3', title: 'Film FR', category: 'films', genre: 'Action', year: 1999, status: 'termine', seasons: null, release: ts })
+    expect(ops.add['tmdb-movie-3']).toMatchObject({ sourceId: 3, tmdbId: 'm3', title: 'Film FR', category: 'films', genre: 'Action', year: 1999, status: 'termine', seasons: null, release: ts, finishedAt: ts })
     expect(ops.extras.watchedDocs).toEqual({ 'tmdb-tv-1': { '1-1': ts, '1-2': ts }, 'tmdb-tv-2': { '1-1': ts } })
     expect(ops.extras.main).toEqual({ ratings: { 's:tmdb-tv-1-1': 4 }, favorites: { 'tmdb-tv-1': true } })
     expect(failed.sort()).toEqual(['Film perdu', 'Inconnue', 'Panne'])
@@ -128,6 +128,20 @@ describe('les deux imports TV Time, du fichier à l’écriture', () => {
     }, { works: { old: { id: 'old', tmdbId: '1', status: 'en_cours' } }, watched: { 'old-1-1': 5 } })
     expect(ops.add).toEqual({})
     expect(ops.set).toEqual({ old: { 'eps.1-2': ts, 'ratings.s:1': 4, favorite: true } })
+  })
+
+  it('films : la date manquante est complétée, une date connue reste, sans date dans l’export rien n’est inventé', async () => {
+    tmdbFetch.mockImplementation(async (path, { query }) => ({ results: [{ id: Number(query), title: query }] }))
+    const { ops } = await run('importTVTime', {
+      'tracking-prod-records-v2.csv': 'series_name,s_no,ep_no,created_at',
+      'tracking-prod-records.csv': `movie_name,created_at\n1,${T}\n2,${T}\n3,${T}\n4,`,
+    }, { works: {
+      'tmdb-movie-1': { id: 'tmdb-movie-1', category: 'films', status: 'termine' },
+      'tmdb-movie-2': { id: 'tmdb-movie-2', category: 'films', status: 'termine', finishedAt: 5 },
+      'tmdb-movie-3': { id: 'tmdb-movie-3', category: 'films', status: 'a_voir' },
+    } })
+    expect(ops.set).toEqual({ 'tmdb-movie-1': { finishedAt: ts } })
+    expect(ops.add['tmdb-movie-4'].finishedAt).toBeUndefined()
   })
 
   it('export RGPD sans historique : rien n’est écrit', async () => {

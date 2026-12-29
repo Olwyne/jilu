@@ -30,6 +30,7 @@ const LandingPage = lazy(() => import('./components/auth/LandingPage'))
 const DetailView = lazy(() => import('./components/detail/DetailView'))
 const CalendarView = lazy(() => import('./components/calendar/CalendarView'))
 const StatsView = lazy(() => import('./components/stats/StatsView'))
+const RewindView = lazy(() => import('./components/rewind/RewindView'))
 const AccountView = lazy(() => import('./components/account/AccountView'))
 const ProfileView = lazy(() => import('./components/profile/ProfileView'))
 const PublicProfilePage = lazy(() => import('./components/profile/PublicProfilePage'))
@@ -49,6 +50,7 @@ function getRouteCopy(t) {
     '/library': { title: t('route.library.title'), subtitle: t('route.library.sub') },
     '/calendar': { title: t('route.calendar.title'), subtitle: t('route.calendar.sub') },
     '/stats': { title: t('route.stats.title'), subtitle: t('route.stats.sub') },
+    '/rewind': { title: t('route.rewind.title'), subtitle: t('route.rewind.sub') },
     '/account': { title: t('route.account.title'), subtitle: t('route.account.sub') },
     '/profile': { title: t('route.profile.title'), subtitle: t('route.profile.sub') },
   }
@@ -268,7 +270,7 @@ function Shell() {
         <Header
           title={copy.title}
           subtitle={copy.subtitle}
-          showBack={isDetail}
+          showBack={isDetail || pathname === '/rewind'}
           onBack={() => navigate(-1)}
           onOpenSearch={() => setSearchOpen(true)}
           isMobile={isMobile}
@@ -321,6 +323,9 @@ function Shell() {
                 settings={data.settings}
                 onSaveSettings={(updates) => mutate({ settings: { ...data.settings, ...updates } })}
               />
+            } />
+            <Route path="/rewind" element={
+              <RewindView works={data.works} watched={data.watched} ratings={data.ratings} synced={synced} loadCatalog={ensureAllCatalog} />
             } />
             <Route path="/account" element={
               <AccountView

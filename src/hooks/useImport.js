@@ -66,7 +66,10 @@ export function importOps(data, { works, watched, ratings, favorites }) {
   const touch = (id) => (set[id] ||= {})
   for (const [id, w] of Object.entries(works)) {
     if (!data.works[id]) add[id] = w
-    else if (w.status !== data.works[id].status) touch(id).status = w.status
+    else {
+      if (w.status !== data.works[id].status) touch(id).status = w.status
+      if (w.finishedAt && !data.works[id].finishedAt) touch(id).finishedAt = w.finishedAt
+    }
   }
   for (const [key, ts] of Object.entries(watched)) {
     if (data.watched[key]) continue
@@ -145,8 +148,8 @@ async function readGdpr(zip, onStatus) {
   const firstSeen = new Map()
   for (const r of await rows('tracking-prod-records.csv')) {
     const name = r.movie_name?.trim(); if (!name) continue
-    const ts = time(r.created_at)
-    if (!firstSeen.has(name) || firstSeen.get(name) > ts) firstSeen.set(name, ts)
+    const ts = r.created_at ? time(r.created_at) : undefined // sans date, ne pas inventer un visionnage aujourd'hui
+    if (!firstSeen.get(name) || firstSeen.get(name) > ts) firstSeen.set(name, ts)
   }
 
   const byNumber = ([x], [y]) => x - y
@@ -180,7 +183,7 @@ async function readTVTimeOut(zip, onStatus) {
       watched: (show.seasons || []).flatMap(s => (s.episodes || []).filter(e => e.is_watched).map(e => [`${s.number}-${e.number}`, time(e.watched_at)])),
     })),
     movies: movies.map(movie => ({
-      label: movie.title || String(movie.id?.imdb || '?'), title: movie.title, year: movie.year, watchedAt: time(movie.watched_at),
+      label: movie.title || String(movie.id?.imdb || '?'), title: movie.title, year: movie.year, watchedAt: movie.watched_at ? time(movie.watched_at) : undefined,
       find: async () => {
         const hit = movie.id?.imdb && (await inFrench(`/find/${movie.id.imdb}`, { external_source: 'imdb_id' })).movie_results?.[0]
         return hit || (movie.title && (await inFrench('/search/movie', { query: movie.title })).results?.[0])
@@ -254,11 +257,17 @@ export function useImport(data, { writeLibrary, createCatalogDocs }) {
       function addMovie(movie, hit) {
         const title = hit?.title || movie.title
         const id = hit ? `tmdb-movie-${hit.id}` : slug(title)
-        if (!id || works[id]) return
+        if (!id) return
+        const known = works[id]
+        if (known) {
+          // Les premiers imports ne gardaient pas la date : réimporter la complète
+          if (known.status === 'termine' && !known.finishedAt && movie.watchedAt) works[id] = { ...known, finishedAt: movie.watchedAt }
+          return
+        }
         works[id] = {
           ...fromHit(hit), id, tmdbId: hit ? 'm' + hit.id : null, title, category: 'films',
           genre: GENRES_MOVIE[hit?.genre_ids?.[0]] || 'Film', year: hit ? yearOf(hit.release_date) : movie.year || 0,
-          status: 'termine', seasons: null, release: movie.watchedAt,
+          status: 'termine', seasons: null, release: movie.watchedAt, finishedAt: movie.watchedAt,
         }
         newMovies++
       }
