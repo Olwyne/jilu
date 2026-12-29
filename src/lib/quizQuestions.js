@@ -67,11 +67,9 @@ const Q = [
   { fr: { q: "Qui a réalisé 'Oldboy' (2003) ?", o: ["Park Chan-wook", "Bong Joon-ho", "Kim Jee-woon", "Lee Chang-dong"], a: 0 }, en: { q: "Who directed 'Oldboy' (2003)?", o: ["Park Chan-wook", "Bong Joon-ho", "Kim Jee-woon", "Lee Chang-dong"], a: 0 } },
 ]
 
-export function getTodayQuestion() {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), 0, 0)
-  const diff = now - start
-  const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24))
+export function getTodayQuestion(now = new Date()) {
+  // Date.UTC : un jour y fait toujours 24 h (l'heure d'été décalait la question entre minuit et 1 h)
+  const dayOfYear = (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000
   return Q[dayOfYear % Q.length]
 }
 

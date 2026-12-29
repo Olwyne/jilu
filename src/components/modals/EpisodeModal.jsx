@@ -1,9 +1,8 @@
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n/index.js'
 import { localizedTitle, seasonLabel } from '../../lib/domain'
 import { tmdbFetchEpisode } from '../../catalog/tmdb'
-import ReviewFeed from '../detail/ReviewFeed'
 import Modal from '../ui/Modal'
 import Button from '../ui/Button'
 import IconButton from '../ui/IconButton'
@@ -15,6 +14,9 @@ function fmtDate(ts) {
   return new Date(ts).toLocaleDateString(i18n.language, { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
+
+// L'éditeur de texte (Tiptap) pèse plus que le reste de la page : chargé après
+const ReviewFeed = lazy(() => import('../detail/ReviewFeed'))
 
 export default function EpisodeModal({ work, sNum, eNum, ratings, actions, watched, currentUser, onClose }) {
   const { t, i18n } = useTranslation()
@@ -80,13 +82,15 @@ export default function EpisodeModal({ work, sNum, eNum, ratings, actions, watch
           <div
             style={{ padding: '16px 26px 26px', filter: spoilerVisible ? 'none' : 'blur(7px)', pointerEvents: spoilerVisible ? 'auto' : 'none', userSelect: spoilerVisible ? 'auto' : 'none', transition: 'filter var(--motion-slow)' }}
           >
-            <ReviewFeed
-              workId={work.id}
-              sNum={sNum}
-              eNum={eNum}
-              currentUser={currentUser}
-              myRating={myRating}
-            />
+            <Suspense fallback={null}>
+              <ReviewFeed
+                workId={work.id}
+                sNum={sNum}
+                eNum={eNum}
+                currentUser={currentUser}
+                myRating={myRating}
+              />
+            </Suspense>
           </div>
 
           {!spoilerVisible && (

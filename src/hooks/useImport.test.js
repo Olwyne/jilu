@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { importOps, prepareImport } from './useImport'
+import { importOps, parseCSV, prepareImport } from './useImport'
 import { requestCatalogCreation } from '../data/refreshClient.js'
 
 const eps = (n) => Array.from({ length: n }, (_, i) => ({ n: i + 1 }))
@@ -55,5 +55,15 @@ describe('importOps : ce qu’un import ajoute, sans rien réécrire d’autre',
       watchedDocs: { 'new-show': { '1-1': 7 } },
       main: { ratings: { 'w:new-show': 5 }, favorites: { 'new-show': true } },
     })
+  })
+})
+
+describe('parseCSV', () => {
+  it('virgules, guillemets doublés et retours à la ligne dans un champ ; lignes vides ignorées', () => {
+    const csv = 'name,note\r\n"Me, Myself","dit ""oui""\npuis non"\r\n\r\nTaille 12",ok\r\n'
+    expect(parseCSV(csv)).toEqual([
+      { name: 'Me, Myself', note: 'dit "oui"\npuis non' },
+      { name: 'Taille 12"', note: 'ok' },
+    ])
   })
 })

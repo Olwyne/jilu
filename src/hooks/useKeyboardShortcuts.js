@@ -22,7 +22,7 @@ export function useKeyboardShortcuts({ navigate, onToggleHelp, onBack }) {
 
   useEffect(() => {
     function onKeyDown(e) {
-      if (isTyping()) return
+      if (isTyping() || e.metaKey || e.ctrlKey) return // Cmd/Ctrl+G… : raccourcis du navigateur
 
       const key = e.key
 

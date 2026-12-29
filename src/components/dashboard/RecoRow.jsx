@@ -15,6 +15,8 @@ const TMDB_GENRE_TO_ID = {
   Thriller: 53, Romance: 10749, Aventure: 12, Adventure: 12,
 }
 const FALLBACK_TMDB = [18, 28, 35, 878, 27]
+// TMDB numérote autrement certains genres des séries ; ceux sans équivalent (horreur, thriller, romance) n'y donnent rien
+const TV_GENRE = { 28: 10759, 12: 10759, 878: 10765, 27: null, 53: null, 10749: null }
 
 function topGenres(works, cat) {
   const count = {}
@@ -27,13 +29,11 @@ function topGenres(works, cat) {
 
 async function fetchTmdbPool(works, cat) {
   const genres = topGenres(works, cat)
-  const genreIds = [...new Set([...genres.map((g) => TMDB_GENRE_TO_ID[g]).filter(Boolean), ...FALLBACK_TMDB])].slice(0, 5)
-  const pool = []
-  for (const id of genreIds) {
-    try { const res = await tmdbDiscover(id, cat); for (const r of res) { if (!pool.find((x) => x.id === r.id)) pool.push(r) } } catch { /* skip */ }
-    if (pool.length >= 40) break
-  }
-  return pool
+  const forType = (id) => (cat !== 'films' && id in TV_GENRE ? TV_GENRE[id] : id)
+  const genreIds = [...new Set([...genres.map((g) => TMDB_GENRE_TO_ID[g]), ...FALLBACK_TMDB].map(forType).filter(Boolean))].slice(0, 5)
+  const settled = await Promise.allSettled(genreIds.map((id) => tmdbDiscover(id, cat)))
+  const found = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
+  return [...new Map(found.map((r) => [r.id, r])).values()]
 }
 
 async function fetchAnilistPool(works, cat) {
@@ -127,13 +127,17 @@ function RecoSection({ title, pool, works, onAddWork }) {
 }
 
 const CATS = ['films', 'series', 'animes', 'mangas', 'jeux', 'livres']
+// Gardées jusqu'au rechargement de la page, tant que les genres préférés et la langue ne changent pas
+let cached = { key: null, pools: null }
 
 export default function RecoRow({ works, onAddWork }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [pools, setPools] = useState({})
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const key = JSON.stringify([i18n.language, ...CATS.map((c) => topGenres(works, c).slice(0, 5))])
+    if (cached.key === key) { setPools(cached.pools); setLoading(false); return }
     let cancelled = false
     Promise.all([
       fetchTmdbPool(works, 'films'),
@@ -143,7 +147,9 @@ export default function RecoRow({ works, onAddWork }) {
       fetchGamesPool(works),
       fetchBooksPool(works),
     ]).then(([films, series, animes, mangas, jeux, livres]) => {
-      if (!cancelled) { setPools({ films, series, animes, mangas, jeux, livres }); setLoading(false) }
+      const next = { films, series, animes, mangas, jeux, livres }
+      if (Object.values(next).every((p) => p.length)) cached = { key, pools: next } // une source en panne sera redemandée
+      if (!cancelled) { setPools(next); setLoading(false) }
     })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- recommandations calculées à l'ouverture, pas à chaque changement de la bibliothèque

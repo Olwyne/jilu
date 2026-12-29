@@ -1,11 +1,7 @@
 import i18n from '../i18n/index.js'
 import { assignRatings } from '../data/libraryDocs.js'
-import { http } from '../catalog/http.js'
+import { tmdbFetch } from '../catalog/tmdb.js'
 
-function tmdbFetch(path, params = {}) {
-  const qs = new URLSearchParams({ path, ...params }).toString()
-  return http(`/api/tmdb?${qs}`).then(r => r.json())
-}
 const GENRES_TV = { 10759: 'Action/Aventure', 16: 'Animation', 35: 'Comédie', 80: 'Crime', 99: 'Documentaire', 18: 'Drame', 10751: 'Famille', 10762: 'Enfants', 9648: 'Mystère', 10765: 'SF & Fantastique', 10764: 'Réalité', 10766: 'Feuilleton', 37: 'Western', 10768: 'Guerre & Politique' }
 const GENRES_MOVIE = { 28: 'Action', 12: 'Aventure', 16: 'Animation', 35: 'Comédie', 80: 'Crime', 99: 'Documentaire', 18: 'Drame', 10751: 'Famille', 14: 'Fantastique', 36: 'Histoire', 27: 'Horreur', 10402: 'Musique', 9648: 'Mystère', 10749: 'Romance', 878: 'Science-Fiction', 53: 'Thriller', 10752: 'Guerre', 37: 'Western' }
 const BATCH = 5
@@ -24,20 +20,27 @@ async function loadZip(file) {
   return zip
 }
 
-function parseCSV(text) {
-  const lines = text.trim().split('\n')
-  const hdr = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''))
-  return lines.slice(1).filter(l => l.trim()).map(line => {
-    const vals = []; let cur = '', inQ = false
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i]
-      if (ch === '"') inQ = !inQ
-      else if (ch === ',' && !inQ) { vals.push(cur); cur = '' }
-      else cur += ch
+// Champs entre guillemets : peuvent contenir virgules, retours à la ligne et guillemets doublés
+export function parseCSV(text) {
+  const src = text.trim()
+  const rows = [[]]
+  let cur = '', inQ = false
+  const endField = () => { rows[rows.length - 1].push(cur.trim()); cur = '' }
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i]
+    if (inQ) {
+      if (ch !== '"') cur += ch
+      else if (src[i + 1] === '"') { cur += '"'; i++ }
+      else inQ = false
     }
-    vals.push(cur)
-    const o = {}; hdr.forEach((h, i) => o[h] = (vals[i] || '').replace(/^"|"$/g, '').trim()); return o
-  })
+    else if (ch === '"' && !cur.trim()) { cur = ''; inQ = true }
+    else if (ch === ',') endField()
+    else if (ch === '\n') { endField(); rows.push([]) }
+    else cur += ch
+  }
+  endField()
+  const [hdr, ...lines] = rows
+  return lines.filter(vals => vals.some(Boolean)).map(vals => Object.fromEntries(hdr.map((h, i) => [h, vals[i] || ''])))
 }
 
 // Statut déduit de la progression ; remplace l'œuvre par une copie (ne jamais modifier les données affichées)
@@ -183,7 +186,7 @@ export function useImport(data, { writeLibrary, createCatalogDocs }) {
           const nName = norm(showName)
           try {
             const { results } = await tmdbFetch('/search/tv', { query: showName, language: 'fr-FR', page: 1 })
-            const hit = results && results[0]; if (!hit) return
+            const hit = results?.[0]; if (!hit) { failed.push(showName); return }
             const tmdbId = String(hit.id)
             const workId = `tmdb-tv-${hit.id}`
             // par id aussi : les œuvres ajoutées par la recherche n'ont pas de champ tmdbId
@@ -231,7 +234,7 @@ export function useImport(data, { writeLibrary, createCatalogDocs }) {
             const watchedAt = movieData.get(movieName)
             try {
               const { results } = await tmdbFetch('/search/movie', { query: movieName, language: 'fr-FR', page: 1 })
-              const hit = results?.[0]; if (!hit) return
+              const hit = results?.[0]; if (!hit) { failed.push(movieName); return }
               const workId = `tmdb-movie-${hit.id}`
               if (works[workId]) return
               works[workId] = {

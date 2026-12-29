@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { lazy, Suspense, useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import PosterBox from '../ui/PosterBox'
@@ -7,11 +7,13 @@ import ListenLinks from './ListenLinks'
 import { STATUS, tint, epTotals, localizedTitle, localizedPoster, seasonLabel } from '../../lib/domain'
 import SeasonList from './SeasonList'
 import GamePanel from './GamePanel'
-import ReviewFeed from './ReviewFeed'
 import { pressable } from '../../lib/a11y'
 import StarRating from '../ui/StarRating'
 import Button from '../ui/Button'
 import { nextAiredUnwatched } from '../../lib/nextUp'
+
+// L'éditeur de texte (Tiptap) pèse plus que le reste de la page : chargé après
+const ReviewFeed = lazy(() => import('./ReviewFeed'))
 
 export default function DetailView({ work, watched, ratings, games, actions, onOpenEpisode, favorites, currentUser }) {
   const { t, i18n } = useTranslation()
@@ -154,12 +156,14 @@ export default function DetailView({ work, watched, ratings, games, actions, onO
       )}
 
       <div style={{ marginTop: 28 }}>
-        <ReviewFeed
-          workId={work.id}
-          currentUser={currentUser}
-          myRating={rating}
-          onFeedPost={(text) => actions.postComment(work.id, null, null, text)}
-        />
+        <Suspense fallback={null}>
+          <ReviewFeed
+            workId={work.id}
+            currentUser={currentUser}
+            myRating={rating}
+            onFeedPost={(text) => actions.postComment(work.id, null, null, text)}
+          />
+        </Suspense>
       </div>
 
     </div>

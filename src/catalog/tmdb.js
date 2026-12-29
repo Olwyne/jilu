@@ -17,9 +17,11 @@ function genreLabel(ids) {
   return ids && ids.length ? (MAP[ids[0]] || fallback) : fallback
 }
 
-async function tmdbFetch(path, params = {}) {
+export async function tmdbFetch(path, params = {}) {
   const qs = new URLSearchParams({ path, ...params }).toString()
   const res = await http(`${BASE}?${qs}`)
+  // Une panne ne doit pas passer pour une fiche vide (404 = inconnu de TMDB : réponse normale, success: false)
+  if (res.status >= 400 && res.status !== 404) throw new Error(`tmdb: ${res.status}`)
   return res.json()
 }
 
@@ -126,6 +128,7 @@ export async function tmdbGetWork(type, sourceId) {
     tmdbFetch(`/${type}/${sourceId}`, { language: 'fr-FR' }),
     tmdbFetch(`/${type}/${sourceId}`, { language: 'en-US' }),
   ])
+  if (fr.success === false || en.success === false) return null
   const main = currentLanguage()?.startsWith('fr') ? fr : en
   const isTv = type === 'tv'
   const genreIds = (fr.genres || en.genres || []).map((g) => g.id) // identiques dans les deux langues

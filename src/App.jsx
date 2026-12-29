@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { toCatchCount } from './lib/domain'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -28,7 +28,6 @@ import Button from './components/ui/Button'
 const EpisodeModal = lazy(() => import('./components/modals/EpisodeModal'))
 const LandingPage = lazy(() => import('./components/auth/LandingPage'))
 const DetailView = lazy(() => import('./components/detail/DetailView'))
-const PreviewView = lazy(() => import('./components/detail/PreviewView'))
 const CalendarView = lazy(() => import('./components/calendar/CalendarView'))
 const StatsView = lazy(() => import('./components/stats/StatsView'))
 const AccountView = lazy(() => import('./components/account/AccountView'))
@@ -84,10 +83,21 @@ function ErrorScreen({ message, onRetry, onLogout }) {
       <div>
         <p style={{ marginBottom: 14 }}>{message}</p>
         <Button variant="primary" style={{ marginRight: 10 }} onClick={onRetry}>{t('data.retry')}</Button>
-        <Button variant="secondary" onClick={onLogout}>{t('data.logout')}</Button>
+        {onLogout && <Button variant="secondary" onClick={onLogout}>{t('data.logout')}</Button>}
       </div>
     </div>
   )
+}
+
+// Une erreur d'affichage (donnée inattendue, fichier d'une ancienne version introuvable) montre un message, pas une page blanche
+class ErrorBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(e) { console.error('[affichage]', e) }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return <ErrorScreen message={i18n.t('error.display')} onRetry={() => window.location.reload()} />
+  }
 }
 
 function Shell() {
@@ -348,9 +358,6 @@ function Shell() {
                 onOpenEpisode={(w, s, e) => setEpisodeModal({ workId: w.id, sNum: s.n, eNum: e.n })}
               />
             } />
-            <Route path="/preview/:workId" element={
-              <PreviewView works={data.works} onAddWork={workActions.addWork} />
-            } />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
           </Suspense>
@@ -433,6 +440,7 @@ function ForgotPasswordRoute() {
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <BrowserRouter>
       <AuthProvider>
         <Suspense fallback={<RouteFallback />}>
@@ -450,5 +458,6 @@ export default function App() {
         </Suspense>
       </AuthProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   )
 }

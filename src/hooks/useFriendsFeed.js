@@ -2,6 +2,19 @@ import { useEffect, useState } from 'react'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../firebase'
 
+const text = (v) => (typeof v === 'string' ? v : '')
+const num = (v) => (Number.isFinite(v) ? v : null)
+
+// Contenu écrit par un autre compte : on ne garde que les champs affichés, avec le bon type
+export function friendItem(raw, _type, _uid, _handle) {
+  return {
+    _type, _uid, _handle,
+    id: text(raw.id), workId: text(raw.workId), text: text(raw.text), note: text(raw.note),
+    sNum: num(raw.sNum), eNum: num(raw.eNum), ts: num(raw.ts) ?? 0,
+    rating: Math.min(5, Math.max(0, Math.round(num(raw.rating) ?? 0))),
+  }
+}
+
 export function useFriendsFeed(following) {
   const [friendsFeed, setFriendsFeed] = useState([])
   const [loading, setLoading] = useState(false)
@@ -18,10 +31,10 @@ export function useFriendsFeed(following) {
           if (!snap.exists()) return []
           const d = snap.data()
           if (!d.settings?.publicProfile) return []
-          const handle = d.profile?.handle || following[uid]?.handle || uid
+          const handle = text(d.profile?.handle) || following[uid]?.handle || uid
           const items = [
-            ...(d.feed || []).map((f) => ({ ...f, _uid: uid, _handle: handle, _type: 'comment' })),
-            ...(d.reviews || []).map((r) => ({ ...r, _uid: uid, _handle: handle, _type: 'review' })),
+            ...(d.feed || []).map((f) => friendItem(f, 'comment', uid, handle)),
+            ...(d.reviews || []).map((r) => friendItem(r, 'review', uid, handle)),
           ]
           return items
         } catch { return [] }

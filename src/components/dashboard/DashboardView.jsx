@@ -8,7 +8,6 @@ import { useFriendsFeed } from '../../hooks/useFriendsFeed'
 import { pressable } from '../../lib/a11y'
 import Button from '../ui/Button'
 import Chip from '../ui/Chip'
-import Card from '../ui/Card'
 
 const PAGE_SIZE = 5
 

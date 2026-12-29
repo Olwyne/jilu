@@ -54,9 +54,14 @@ describe('mangadexGetChapterMap', () => {
     expect(lastChapter).toBe(0)
   })
 
-  it('returns an empty result on fetch error', async () => {
+  it('panne de MangaDex : erreur, jamais une carte vide (elle décalerait la progression de tous)', async () => {
     global.fetch = vi.fn().mockRejectedValue(new Error('Network error'))
-    const { map } = await mangadexGetChapterMap('One Piece')
-    expect(map.size).toBe(0)
+    await expect(mangadexGetChapterMap('One Piece')).rejects.toThrow('Network error')
+
+    const search = { data: [{ id: 'md', attributes: { title: { en: 'One Piece' } } }] }
+    global.fetch = vi.fn((url) => (String(url).includes('translatedLanguage')
+      ? Promise.resolve({ status: 502, json: async () => ({ error: 'upstream error' }) })
+      : ok(String(url).includes('aggregate') ? { volumes: {} } : search)))
+    await expect(mangadexGetChapterMap('One Piece')).rejects.toThrow('mangadex: 502')
   })
 })

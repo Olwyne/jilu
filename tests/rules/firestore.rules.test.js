@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeAll, afterAll, beforeEach, describe, it } from 'vitest'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
-import { doc, getDoc, setDoc, deleteDoc, updateDoc, writeBatch, setLogLevel } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, query, where, setDoc, deleteDoc, updateDoc, writeBatch, setLogLevel } from 'firebase/firestore'
 
 let env
 const alice = () => env.authenticatedContext('alice').firestore()
@@ -38,6 +38,16 @@ describe('users', () => {
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/alice'), { settings: { publicProfile: true } }))
     await assertSucceeds(getDoc(doc(bob(), 'users/alice')))
     await assertFails(setDoc(doc(bob(), 'users/alice'), { x: 1 }, { merge: true }))
+  })
+  it('personne ne peut lister les profils publics', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/alice'), { settings: { publicProfile: true } }))
+    for (const db of [anon(), bob()]) {
+      await assertFails(getDocs(query(collection(db, 'users'), where('settings.publicProfile', '==', true))))
+    }
+  })
+  it('la bibliothèque d’un profil public se liste sans compte', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/alice'), { settings: { publicProfile: true } }))
+    await assertSucceeds(getDocs(collection(anon(), 'users/alice/library')))
   })
 })
 
@@ -84,6 +94,8 @@ describe('reviews', () => {
     await assertFails(setDoc(doc(alice(), 'reviews/r2'), review({ rating: 99 })))
     await assertFails(setDoc(doc(alice(), 'reviews/r3'), review({ text: 'x'.repeat(20001) })))
     await assertFails(setDoc(doc(alice(), 'reviews/r4'), review({ userId: 'bob' })))
+    await assertFails(setDoc(doc(alice(), 'reviews/r5'), review({ extra: 'x' })))
+    await assertFails(setDoc(doc(alice(), 'reviews/r6'), review({ sNum: 'x' })))
   })
   it('seul l’auteur modifie/supprime, et workId est figé', async () => {
     await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'reviews/r1'), review()))
@@ -97,6 +109,12 @@ describe('reviews', () => {
 
 describe('quiz', () => {
   const score = (over = {}) => ({ handle: 'alice_01', answer: 1, correct: true, timeMs: 2500, ts: Date.now(), ...over })
+  beforeEach(() => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'pseudos/alice_01'), { uid: 'alice' })))
+  it("refuse le pseudo d'un autre et les champs en plus ; accepte son uid (compte sans pseudo)", async () => {
+    await assertFails(setDoc(doc(bob(), 'quiz/2026-10-20/scores/bob'), score()))
+    await assertFails(setDoc(doc(alice(), 'quiz/2026-10-20/scores/alice'), score({ extra: 1 })))
+    await assertSucceeds(setDoc(doc(bob(), 'quiz/2026-10-20/scores/bob'), score({ handle: 'bob' })))
+  })
   it('un seul score par jour, non rejouable ni modifiable', async () => {
     await assertSucceeds(setDoc(doc(alice(), 'quiz/2026-10-20/scores/alice'), score()))
     await assertFails(setDoc(doc(alice(), 'quiz/2026-10-20/scores/alice'), score({ timeMs: 1000 })))

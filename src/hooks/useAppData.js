@@ -45,7 +45,7 @@ export function useAppData(user) {
   const [saveError, setSaveError] = useState(null) // dernière écriture refusée
   const dataRef = useRef(data)
   dataRef.current = data
-  const st = useRef({ cache: null, library: {}, catalog: {}, main: {}, loaded: { main: false, library: false }, lastSync: 0 })
+  const st = useRef({ cache: null, library: {}, catalog: {}, main: {}, loaded: { main: false, library: false }, lastSync: 0, writes: 0, pending: 0 })
   const uid = user?.uid
 
   function compute() {
@@ -112,9 +112,14 @@ export function useAppData(user) {
 
     // Autre appareil : au retour sur l'application, on récupère seulement ce qui a changé
     async function resync() {
+      if (s.pending) return
       s.lastSync = Date.now()
+      const writes = s.writes
       try {
         const { library } = await syncLibrary(db, uid, s.cache, { purge: true })
+        if (cancelled) return
+        // Une action faite pendant la lecture n'y figure pas : on garde l'écran, la prochaine fois reprendra tout
+        if (s.writes !== writes) { s.lastSync = 0; return }
         s.library = library
         await loadStartupCatalog(library)
         rebuild()
@@ -256,6 +261,8 @@ export function useAppData(user) {
     if (isEmptyPlan(plan)) return mainPatch && mutate(mainPatch)
     const before = s.library
     s.library = applyPlanToLibrary(s.library, plan)
+    s.writes++
+    s.pending++
     // Fiches locales (imports sans correspondance) : écrites par le client, disponibles tout de suite.
     // Les fiches partagées viennent du serveur (createCatalogDocs), jamais de cette copie.
     s.catalog = { ...s.catalog, ...Object.fromEntries(Object.entries(plan.catalogCreates).filter(([id]) => id.startsWith('local-'))) }
@@ -265,10 +272,17 @@ export function useAppData(user) {
     } catch (e) {
       // Retour à l'état enregistré. (Un très gros lot, ex. import, a pu être écrit en partie : les fiches écrites
       // ont un updatedAt récent, la prochaine synchronisation par delta les reprend.)
-      s.library = before
+      // Seulement les fiches de cette écriture : une autre, réussie entre-temps, reste à l'écran.
+      s.library = { ...s.library }
+      for (const id of [...Object.keys(plan.libraryCreates), ...Object.keys(plan.patches), ...plan.removes]) {
+        if (before[id]) s.library[id] = before[id]
+        else delete s.library[id]
+      }
       setData(compute())
       setSaveError(e)
       throw e
+    } finally {
+      s.pending--
     }
     if (s.cache) {
       const touched = [...Object.keys(plan.libraryCreates), ...Object.keys(plan.patches)]

@@ -74,4 +74,10 @@ describe('tmdbGetWork (fiche complète depuis TMDB)', () => {
     global.fetch = tmdbRoutes({ '/movie/42|fr-FR': { title: 'Dune', release_date: '2021-10-22', genres: [{ id: 878 }] }, '/movie/42|en-US': { title: 'Dune' } })
     expect(await tmdbGetWork('movie', '42')).toMatchObject({ id: 'tmdb-movie-42', category: 'films', seasons: null, year: 2021 })
   })
+  it('panne de TMDB : erreur ; œuvre inconnue (404) : null', async () => {
+    global.fetch = vi.fn(async () => ({ ok: false, status: 502, json: async () => ({ error: 'upstream error' }) }))
+    await expect(tmdbGetWork('tv', '1')).rejects.toThrow('tmdb: 502')
+    global.fetch = vi.fn(async () => ({ ok: false, status: 404, json: async () => ({ success: false }) }))
+    expect(await tmdbGetWork('tv', '1')).toBeNull()
+  })
 })

@@ -1,10 +1,5 @@
 export const DAY = 86400000
 
-export const CAT = {
-  series: 'Séries', films: 'Films', animes: 'Animés',
-  livres: 'Livres', jeux: 'Jeux vidéo', musique: 'Musique'
-}
-
 // Theme variables, not hex: each theme supplies values that pass AA for text on its own background.
 export const STATUS = {
   a_voir: { label: 'À voir', color: 'var(--color-accent)' },
@@ -12,15 +7,6 @@ export const STATUS = {
   termine: { label: 'Terminé', color: 'var(--color-green)' },
   abandonne: { label: 'Abandonné', color: 'var(--color-muted)' }
 }
-
-const TERM = {
-  series: { season: 'Saison', ep: 'Épisode', unit: 'épisodes', verb: 'Diffusé' },
-  animes: { season: 'Saison', ep: 'Épisode', unit: 'épisodes', verb: 'Diffusé' },
-  musique: { season: 'Album', ep: 'Titre', unit: 'titres', verb: 'Sorti' },
-  livres: { season: 'Tome', ep: 'Chapitre', unit: 'chapitres', verb: 'Publié' }
-}
-
-export function term(cat) { return TERM[cat] || TERM.series }
 
 export function hash(s) {
   let h = 0
@@ -32,15 +18,6 @@ export function initials(t) {
   const clean = t.replace(/[:\-–].*$/, '').trim().split(/\s+/)
   if (clean.length === 1) return clean[0].slice(0, 2).toUpperCase()
   return (clean[0][0] + clean[1][0]).toUpperCase()
-}
-
-function monthsFR() {
-  return ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
-}
-
-export function fmtDate(ts) {
-  const d = new Date(ts)
-  return d.getDate() + ' ' + monthsFR()[d.getMonth()]
 }
 
 export function relText(ts, now, lang = 'fr') {
