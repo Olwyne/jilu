@@ -573,5 +573,13 @@
   "rewind.finished.livres_one": "book read",
   "rewind.finished.livres_other": "books read",
   "rewind.finished.jeux_one": "game finished",
-  "rewind.finished.jeux_other": "games finished"
+  "rewind.finished.jeux_other": "games finished",
+  "rewatch.times": "{{count}} times",
+  "rewatch.first": "First time: {{date}}",
+  "rewatch.again": "Again: {{dates}}",
+  "rewatch.undo": "Undo last",
+  "rewatch.add.watch": "Watched again today",
+  "rewatch.add.read": "Read again today",
+  "rewatch.add.play": "Played again today",
+  "rewatch.add.listen": "Listened again today"
 }

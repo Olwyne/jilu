@@ -38,6 +38,46 @@ describe('useWorkActions', () => {
     expect(written().set.w1).toEqual({ 'eps.1-1': DELETE, status: 'a_voir' })
   })
 
+  describe('revisionnages', () => {
+    const base = (rewatch) => ({ works: { w1: { id: 'w1', status: 'termine', ended: true, seasons: [{ n: 1, episodes: [{ n: 1, air: 0 }, { n: 2, air: 0 }] }] } }, watched: { 'w1-1-1': 1, 'w1-1-2': 1 }, rewatch })
+    const act1 = async (data, fn) => {
+      const { result } = renderHook(() => useWorkActions(data, store()))
+      await act(async () => { await fn(result.current) })
+      return written().set.w1
+    }
+
+    it('ajoute la même date à chaque épisode, sans toucher à la première ni au statut', async () => {
+      const set = await act1(base({ w1: { '1-1': [5] } }), (a) => a.addRewatch('w1', ['1-1', '1-2']))
+      const now = set['rewatch.1-2'][0]
+      expect(now).toEqual(expect.any(Number))
+      expect(set).toEqual({ 'rewatch.1-1': [5, now], 'rewatch.1-2': [now] })
+    })
+
+    it('première fois sur une fiche sans champ rewatch', async () => {
+      expect(await act1(base(undefined), (a) => a.addRewatch('w1', ['w']))).toEqual({ 'rewatch.w': [expect.any(Number)] })
+    })
+
+    it('annuler ne retire que le dernier passage', async () => {
+      const set = await act1(base({ w1: { '1-1': [5, 9], '1-2': [9] } }), (a) => a.undoRewatch('w1', ['1-1', '1-2']))
+      expect(set).toEqual({ 'rewatch.1-1': [5], 'rewatch.1-2': DELETE })
+    })
+
+    it('annuler sur une saison laisse un épisode revu plus tôt, seul', async () => {
+      const set = await act1(base({ w1: { '1-1': [5], '1-2': [9] } }), (a) => a.undoRewatch('w1', ['1-1', '1-2']))
+      expect(set).toEqual({ 'rewatch.1-2': DELETE })
+    })
+
+    it('décocher un épisode efface ses revisionnages', async () => {
+      const set = await act1(base({ w1: { '1-1': [5] } }), (a) => a.toggleEpisode('w1', 1, 1))
+      expect(set).toEqual({ 'eps.1-1': DELETE, 'rewatch.1-1': DELETE, status: 'en_cours' })
+    })
+
+    it('réinitialiser la progression les efface aussi', async () => {
+      window.confirm = vi.fn(() => true)
+      expect(await act1(base({ w1: { '1-1': [5] } }), (a) => a.resetProgress())).toEqual({ eps: DELETE, rewatch: DELETE })
+    })
+  })
+
   it('setRating toggles off when clicking the same value again', async () => {
     const data = { works: { w1: { id: 'w1' } }, watched: {}, ratings: { 'w:w1': 4 }, reviews: [] }
     const { result } = renderHook(() => useWorkActions(data, store()))

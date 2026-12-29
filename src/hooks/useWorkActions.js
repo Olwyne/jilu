@@ -42,6 +42,8 @@ export function useWorkActions(data, { mutate, writeLibrary }, services = {}) {
     const work = data.works[workId]
     const isWatched = (k) => (k in changes ? changes[k] : data.watched[k])
     const eps = Object.fromEntries(Object.entries(changes).map(([k, ts]) => [`eps.${epSub(k)}`, ts || DELETE]))
+    // Un épisode décoché n'a plus de première fois : ses revisionnages partent avec
+    for (const [k, ts] of Object.entries(changes)) if (!ts && data.rewatch?.[workId]?.[epSub(k)]) eps[`rewatch.${epSub(k)}`] = DELETE
     let status = autoStatusChanges(work, isWatched)
     if (confirmResume && status.status && work.status === 'abandonne') {
       const resume = window.confirm(i18n.t('actions.resumeConfirm', { title: work.title, status: i18n.t(status.status === 'en_cours' ? 'status.en_cours' : 'status.termine') }))
@@ -53,6 +55,25 @@ export function useWorkActions(data, { mutate, writeLibrary }, services = {}) {
   async function toggleEpisode(workId, sNum, eNum) {
     const key = `${workId}-${sNum}-${eNum}`
     await setEpisodes(workId, { [key]: data.watched[key] ? null : Date.now() }, { confirmResume: true })
+  }
+
+  // keys : ['1-3', …] pour des épisodes, ['w'] pour une œuvre sans épisodes
+  async function addRewatch(workId, keys) {
+    const now = Date.now()
+    await writeLibrary({ set: { [workId]: Object.fromEntries(keys.map((k) => [`rewatch.${k}`, [...(data.rewatch?.[workId]?.[k] || []), now]])) } })
+  }
+
+  // Retire le dernier passage : tous les épisodes marqués à cet instant, et eux seuls
+  async function undoRewatch(workId, keys) {
+    const dates = data.rewatch?.[workId] || {}
+    const last = Math.max(...keys.flatMap((k) => dates[k] || []))
+    const set = {}
+    for (const k of keys) {
+      if (!dates[k]?.includes(last)) continue
+      const left = dates[k].filter((ts) => ts !== last)
+      set[`rewatch.${k}`] = left.length ? left : DELETE
+    }
+    if (Object.keys(set).length) await writeLibrary({ set: { [workId]: set } })
   }
 
   async function markSeason(workId, sNum) {
@@ -90,7 +111,7 @@ export function useWorkActions(data, { mutate, writeLibrary }, services = {}) {
   async function resetProgress() {
     if (!window.confirm(i18n.t('actions.resetConfirm'))) return
     const ids = new Set(Object.keys(data.watched).map(workOfKey))
-    await writeLibrary({ set: Object.fromEntries([...ids].map((id) => [id, { eps: DELETE }])) })
+    await writeLibrary({ set: Object.fromEntries([...ids].map((id) => [id, data.rewatch?.[id] ? { eps: DELETE, rewatch: DELETE } : { eps: DELETE }])) })
   }
 
   async function clearAll() {
@@ -199,5 +220,5 @@ export function useWorkActions(data, { mutate, writeLibrary }, services = {}) {
     return services.refreshAll?.(onProgress)
   }
 
-  return { addWork, removeWork, refreshWork, markWorkWatched, toggleEpisode, markSeason, setRating, setStatus, postComment, toggleLike, deleteComment, addGameMinutes, toggleGameTier, markAllWatched, resetProgress, clearAll, toggleFavorite, markWatchedToast, refreshAllWorks }
+  return { addRewatch, undoRewatch, addWork, removeWork, refreshWork, markWorkWatched, toggleEpisode, markSeason, setRating, setStatus, postComment, toggleLike, deleteComment, addGameMinutes, toggleGameTier, markAllWatched, resetProgress, clearAll, toggleFavorite, markWatchedToast, refreshAllWorks }
 }

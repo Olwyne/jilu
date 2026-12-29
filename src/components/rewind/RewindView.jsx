@@ -38,7 +38,7 @@ function WorkList({ title, items, works, language }) {
 }
 
 // loadCatalog : charge les épisodes de toute la bibliothèque. Avant la fin, les chiffres seraient partiels : rien n'est affiché.
-export default function RewindView({ works, watched, ratings, synced, loadCatalog }) {
+export default function RewindView({ works, watched, rewatch, ratings, synced, loadCatalog }) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const [status, setStatus] = useState('loading')
@@ -57,9 +57,9 @@ export default function RewindView({ works, watched, ratings, synced, loadCatalo
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loadCatalog est recréée à chaque rendu
   }, [attempt, synced])
 
-  const years = useMemo(() => rewindYears({ works, watched }), [works, watched])
+  const years = useMemo(() => rewindYears({ works, watched, rewatch }), [works, watched, rewatch])
   const year = years.includes(chosenYear) ? chosenYear : defaultYear(years)
-  const rewind = useMemo(() => buildRewind({ works, watched, ratings }, year), [works, watched, ratings, year])
+  const rewind = useMemo(() => buildRewind({ works, watched, rewatch, ratings }, year), [works, watched, rewatch, ratings, year])
 
   if (status === 'loading') return <div role="status" aria-busy="true" className="jilu-fallback">{t('rewind.loading')}</div>
   if (status === 'error') return (

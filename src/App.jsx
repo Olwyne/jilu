@@ -64,6 +64,7 @@ function DetailRoute({ data, synced, workActions, currentUser, onOpenEpisode }) 
     <DetailView
       work={work}
       watched={data.watched}
+      rewatch={data.rewatch?.[work.id]}
       ratings={data.ratings}
       games={data.games}
       feed={data.feed}
@@ -213,6 +214,7 @@ function Shell() {
       exported: new Date().toISOString(),
       works: full.works,
       watched: full.watched,
+      rewatch: full.rewatch,
       ratings: full.ratings,
       games: full.games,
       feed: full.feed,
@@ -317,6 +319,7 @@ function Shell() {
               <StatsView
                 works={data.works}
                 watched={data.watched}
+                rewatch={data.rewatch}
                 ratings={data.ratings}
                 onOpenWork={openWork}
                 isMobile={isMobile}
@@ -325,7 +328,7 @@ function Shell() {
               />
             } />
             <Route path="/rewind" element={
-              <RewindView works={data.works} watched={data.watched} ratings={data.ratings} synced={synced} loadCatalog={ensureAllCatalog} />
+              <RewindView works={data.works} watched={data.watched} rewatch={data.rewatch} ratings={data.ratings} synced={synced} loadCatalog={ensureAllCatalog} />
             } />
             <Route path="/account" element={
               <AccountView
@@ -404,6 +407,7 @@ function Shell() {
           feed={data.feed}
           actions={workActions}
           watched={data.watched}
+          rewatch={data.rewatch?.[episodeModal.workId]}
           currentUser={currentUser}
           onClose={() => setEpisodeModal(null)}
         />

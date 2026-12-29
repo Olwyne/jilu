@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
 import { RUNTIME, initials, relText, formatWatchTime, seasonLabel } from '../../lib/domain'
+import { rewatchMinutes } from '../../lib/rewatch'
 import AchievementsGrid from '../ui/AchievementsGrid'
 import { pressable } from '../../lib/a11y'
 import IconButton from '../ui/IconButton'
@@ -11,7 +12,7 @@ import Card from '../ui/Card'
 
 export default function ProfileView({ data, onOpenWork, onToggleLike, onDelete, readOnly, isMobile }) {
   const { t, i18n } = useTranslation()
-  const { works, watched, ratings, favorites, feed, profile, settings } = data
+  const { works, watched, ratings, favorites, feed, profile, settings, rewatch } = data
   const navigate = useNavigate()
   const { handle: handleParam } = useParams()
   // Visiteur d'un profil public : rien à ouvrir, donc pas de faux lien
@@ -47,6 +48,7 @@ export default function ProfileView({ data, onOpenWork, onToggleLike, onDelete, 
   let totalMinutes = 0
   worksArr.forEach(w => {
     if (w.category === 'films' && w.status === 'termine') totalMinutes += 120
+    totalMinutes += rewatchMinutes(w, rewatch?.[w.id])
     if (w.seasons) w.seasons.forEach(s => s.episodes.forEach(e => {
       if (watched[`${w.id}-${s.n}-${e.n}`]) totalMinutes += RUNTIME[w.category] || 42
     }))

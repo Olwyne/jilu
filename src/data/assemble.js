@@ -25,6 +25,7 @@ export function assembleData({ library = {}, catalog = {} }) {
   const ratings = {}
   const favorites = {}
   const games = {}
+  const rewatch = {}
   const reviews = []
 
   for (const [id, lib] of Object.entries(library)) {
@@ -42,11 +43,12 @@ export function assembleData({ library = {}, catalog = {} }) {
     works[id] = workFrom(lib, lib.catalogId ? catalog[lib.catalogId] : undefined)
     if (lib.favorite) favorites[id] = true
     if (lib.game !== undefined && lib.game !== null) games[id] = lib.game
+    if (lib.rewatch) rewatch[id] = lib.rewatch
     if (lib.personalReview) reviews.push(lib.personalReview)
   }
 
   reviews.sort((a, b) => (b.ts || 0) - (a.ts || 0))
-  return { works, watched, ratings, favorites, games, reviews }
+  return { works, watched, ratings, favorites, games, rewatch, reviews }
 }
 
 // Œuvres dont l'interface a besoin des épisodes dès l'ouverture (badge « à rattraper », calendrier)

@@ -7,6 +7,8 @@ import ListenLinks from './ListenLinks'
 import { STATUS, tint, epTotals, localizedTitle, localizedPoster, seasonLabel } from '../../lib/domain'
 import SeasonList from './SeasonList'
 import GamePanel from './GamePanel'
+import RewatchControl, { TimesBadge } from './Rewatch'
+import Card from '../ui/Card'
 import { pressable } from '../../lib/a11y'
 import StarRating from '../ui/StarRating'
 import Button from '../ui/Button'
@@ -15,7 +17,7 @@ import { nextAiredUnwatched } from '../../lib/nextUp'
 // L'éditeur de texte (Tiptap) pèse plus que le reste de la page : chargé après
 const ReviewFeed = lazy(() => import('./ReviewFeed'))
 
-export default function DetailView({ work, watched, ratings, games, actions, onOpenEpisode, favorites, currentUser }) {
+export default function DetailView({ work, watched, rewatch, ratings, games, actions, onOpenEpisode, favorites, currentUser }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -65,6 +67,7 @@ export default function DetailView({ work, watched, ratings, games, actions, onO
   const allWatched = hasEpisodes && work.seasons.every((s) =>
     s.episodes.filter((e) => e.air <= now).every((e) => watched[`${work.id}-${s.n}-${e.n}`])
   )
+  const finishedWhole = !work.seasons?.length && work.status === 'termine' && work.category !== 'musique'
   const next = work.seasons ? nextAiredUnwatched(work, watched, now) : null
   const currentYear = new Date().getFullYear()
   const isUnreleased = (work.release && work.release > now) ||
@@ -77,6 +80,7 @@ export default function DetailView({ work, watched, ratings, games, actions, onO
         <div style={{ flex: 1, minWidth: 260 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
             {work.category !== 'musique' && <span style={{ padding: '5px 11px', borderRadius: 8, fontSize: 12.5, fontWeight: 600, color: STATUS[work.status].color, background: tint(STATUS[work.status].color, 13) }}>{t('status.' + work.status)}</span>}
+            {finishedWhole && <TimesBadge rewatch={rewatch} keys={['w']} />}
             <span style={{ fontSize: 13, color: 'var(--color-muted-2)' }}>
               {t('cat.' + work.category)} · {work.genre} · {work.year}
               {work.ended === true && <span style={{ marginLeft: 6, color: 'var(--color-green)', fontWeight: 600 }}>{t('detail.ended')}</span>}
@@ -141,6 +145,13 @@ export default function DetailView({ work, watched, ratings, games, actions, onO
         </div>
       </div>
 
+      {finishedWhole && actions.addRewatch && (
+        <Card dense pad="sm" style={{ marginBottom: 20 }}>
+          <RewatchControl category={work.category} keys={['w']} rewatch={rewatch} firstDate={work.finishedAt}
+            onAdd={() => actions.addRewatch(work.id, ['w'])} onUndo={() => actions.undoRewatch(work.id, ['w'])} />
+        </Card>
+      )}
+
       {work.category === 'jeux' && (
         <GamePanel workId={work.id} game={games[work.id]} timeToBeat={work.timeToBeat} onAddMinutes={actions.addGameMinutes} onToggleTier={actions.toggleGameTier} />
       )}
@@ -152,6 +163,9 @@ export default function DetailView({ work, watched, ratings, games, actions, onO
           onToggleEpisode={actions.toggleEpisode}
           onMarkSeason={actions.markSeason}
           onOpenEpisode={onOpenEpisode}
+          rewatch={rewatch}
+          onAddRewatch={actions.addRewatch}
+          onUndoRewatch={actions.undoRewatch}
         />
       )}
 

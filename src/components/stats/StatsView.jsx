@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import PosterBox from '../ui/PosterBox'
 import { RUNTIME, STATUS, formatWatchTime, seasonLabel } from '../../lib/domain'
+import { rewatchMinutes } from '../../lib/rewatch'
 import AchievementsGrid from '../ui/AchievementsGrid'
 import GoalsSection from './GoalsSection'
 import { pressable } from '../../lib/a11y'
@@ -23,7 +24,7 @@ function heatLevel(n) {
 
 const CARD = { padding: 22, borderRadius: 18, background: 'var(--color-surface)', border: '1px solid var(--color-border)' }
 
-export default function StatsView({ works, watched, ratings, onOpenWork, isMobile, settings = {}, onSaveSettings }) {
+export default function StatsView({ works, watched, rewatch, ratings, onOpenWork, isMobile, settings = {}, onSaveSettings }) {
   const { t, i18n } = useTranslation()
 
   let totalEps = 0, minutes = 0, seriesVues = 0, filmsSeen = 0, animesVus = 0, mangasLus = 0, livresLus = 0, jeuxFinis = 0
@@ -48,6 +49,7 @@ export default function StatsView({ works, watched, ratings, onOpenWork, isMobil
       const idx = Math.round(r) - 1
       if (idx >= 0 && idx < 5) ratingDist[idx]++
     }
+    minutes += rewatchMinutes(w, rewatch?.[w.id])
     if (w.category === 'series' && w.status === 'termine') seriesVues++
     if (w.category === 'films' && w.status === 'termine') { filmsSeen++; minutes += 120 }
     if (w.category === 'animes' && w.status === 'termine') animesVus++
@@ -63,8 +65,8 @@ export default function StatsView({ works, watched, ratings, onOpenWork, isMobil
         const watchedVal = watched[`${w.id}-${s.n}-${e.n}`]
         if (watchedVal) {
           totalEps++; minutes += RUNTIME[w.category] || 42
-          const watchTs = typeof watchedVal === 'number' ? watchedVal : null
-          if (watchTs) {
+          for (const watchTs of [watchedVal, ...(rewatch?.[w.id]?.[`${s.n}-${e.n}`] || [])]) {
+            if (typeof watchTs !== 'number') continue
             const d = new Date(watchTs)
             const dk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
             dayMap[dk] = (dayMap[dk] || 0) + 1

@@ -17,7 +17,7 @@ import { clean } from '../lib/catalogUtils.js'
 import i18n from '../i18n/index.js'
 
 const EMPTY_DATA = {
-  works: {}, watched: {}, ratings: {}, reviews: [],
+  works: {}, watched: {}, rewatch: {}, ratings: {}, reviews: [],
   settings: { publicProfile: false, darkMode: true, language: null, goals: {} },
   profile: { name: '', handle: '', email: '', memberSince: '' },
   feed: [], games: {}, favorites: {},
